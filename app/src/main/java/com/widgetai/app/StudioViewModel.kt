@@ -6,8 +6,12 @@ import androidx.lifecycle.viewModelScope
 import com.widgetai.app.data.AppPreferences
 import com.widgetai.app.data.SavedWidget
 import com.widgetai.app.data.StudioSettings
+import com.widgetai.app.data.WidgetGenerationException
 import com.widgetai.app.data.WidgetRepository
+import com.widgetai.app.spec.WidgetSpecParser
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,6 +25,105 @@ import kotlinx.coroutines.launch
 class WidgetApplication : Application() {
     internal val settings by lazy { AppPreferences.get(this) }
     internal val widgets by lazy { WidgetRepository.get(this) }
+}
+
+internal data class GenerationRequest(val prompt: String, val baseJson: String?)
+
+internal data class GenerationDraft(
+    val title: String = "My widget",
+    val prompt: String = "",
+    val previewJson: String? = null,
+    val lastRequest: GenerationRequest? = null,
+    val usage: String? = null,
+    val error: String? = null,
+    val generating: Boolean = false,
+    val saving: Boolean = false,
+    val saved: Boolean = false,
+) {
+    val busy get() = generating || saving || saved
+}
+
+/** Scoped to one generation back stack entry; rotation never resends a request. */
+internal class GenerationViewModel(application: Application) : AndroidViewModel(application) {
+    private val container = application as WidgetApplication
+    private val _draft = MutableStateFlow(GenerationDraft())
+    val draft = _draft.asStateFlow()
+    private var initial: GenerationDraft? = null
+    private var job: Job? = null
+
+    fun start(source: SavedWidget?) {
+        if (initial != null) return
+        val seed = if (source == null) GenerationDraft() else GenerationDraft(
+            title = "${source.title.take(110)} (copy)", previewJson = source.specJson,
+        )
+        initial = seed
+        _draft.value = seed
+    }
+
+    fun setPrompt(text: String) {
+        if (!_draft.value.busy && text.length <= 2000) _draft.value = _draft.value.copy(prompt = text, error = null)
+    }
+
+    fun setTitle(text: String) {
+        if (!_draft.value.busy && text.length <= 120) _draft.value = _draft.value.copy(title = text)
+    }
+
+    fun cancel() {
+        job?.cancel()
+        _draft.value = _draft.value.copy(generating = false)
+    }
+
+    fun reset() {
+        if (_draft.value.saving || _draft.value.saved) return
+        cancel()
+        initial?.let { _draft.value = it }
+    }
+
+    fun generate(repeatLast: Boolean = false) {
+        val current = _draft.value
+        if (initial == null || current.busy) return
+        val request = if (repeatLast) current.lastRequest ?: return else GenerationRequest(current.prompt.trim(), current.previewJson)
+        if (request.prompt.isBlank()) return
+        _draft.value = current.copy(generating = true, error = null)
+        job = viewModelScope.launch {
+            try {
+                val result = container.settings.generateWidget(request.prompt, request.baseJson)
+                ensureActive()
+                WidgetSpecParser.parse(result.specJson)
+                _draft.value = current.copy(
+                    previewJson = result.specJson, lastRequest = request, usage = result.usageDescription,
+                    prompt = if (repeatLast) current.prompt else "", error = null,
+                )
+            } catch (e: CancellationException) {
+                // A provider's own timeout need not cancel our outer job.
+                ensureActive()
+                _draft.value = current.copy(error = "Request stopped before a preview was ready. You can retry.")
+            } catch (e: Exception) {
+                ensureActive()
+                _draft.value = current.copy(error = if (e is WidgetGenerationException) e.message ?: "Check your provider settings."
+                    else "Could not generate a valid preview. Check your prompt and provider settings, then retry.")
+            }
+        }
+    }
+
+    fun saveCopy() {
+        val current = _draft.value
+        val json = current.previewJson ?: return
+        val request = current.lastRequest ?: return
+        if (current.busy || current.title.isBlank() || current.prompt.isNotBlank()) return
+        _draft.value = current.copy(saving = true, error = null)
+        viewModelScope.launch {
+            try {
+                container.widgets.create(current.title, json, request.prompt)
+                _draft.value = current.copy(saved = true, error = null)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _draft.value = current.copy(error = if (e is IllegalArgumentException) e.message ?: "Check the widget name."
+                    else "Could not save this widget. Your preview is still here.")
+            }
+        }
+    }
 }
 
 class StudioViewModel(application: Application) : AndroidViewModel(application) {

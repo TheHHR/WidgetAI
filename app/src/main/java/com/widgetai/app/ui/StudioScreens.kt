@@ -72,30 +72,36 @@ internal fun HomeScreen(
     openLibrary: () -> Unit,
     openApi: () -> Unit,
     pinSample: () -> Unit,
+    openGeneration: () -> Unit,
 ) = StudioPage {
     Surface(
         color = MaterialTheme.colorScheme.primaryContainer,
         shape = RoundedCornerShape(36.dp, 36.dp, 36.dp, 12.dp),
     ) {
         Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(18.dp)) {
-                Box(Modifier.size(54.dp), contentAlignment = Alignment.Center) { StudioIcon(StudioGlyph.Sample, 29) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("AI DESIGN STUDIO", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(16.dp, 16.dp, 4.dp, 16.dp)) {
+                    Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                        Text("08:45", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("MORNING", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
             }
-            Text("WIDGET STUDIO", style = MaterialTheme.typography.labelLarge)
-            Text("Make it yours", Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
-            Text("Start with a sample, make a few edits, and keep it in your library.", style = MaterialTheme.typography.bodyLarge)
-            Button(onClick = openEditor, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text("Open sample editor")
+            Text("Describe your next widget", Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+            Text("Turn an idea into a canvas preview. Fine-tune the details before it joins your library.", style = MaterialTheme.typography.bodyLarge)
+            Button(onClick = openGeneration, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text("Create with AI")
             }
         }
     }
     SectionTitle("Your workspace")
-    StudioLink("Library", "Open previews saved on this device", StudioGlyph.Library, openLibrary)
+    StudioLink("Widget library", "Browse and refine your saved designs", StudioGlyph.Library, openLibrary)
+    StudioLink("Sample editor", "Start from a template, no provider needed", StudioGlyph.Sample, openEditor)
     StudioLink("API settings", keyStatus, StudioGlyph.Key, openApi)
     SectionTitle("Add to your home screen")
     OutlinedButton(onClick = pinSample) { Text("Add sample to home screen") }
     SupportingText("Long-press an empty spot on your home screen, open Widgets, then find WidgetAI and drag it into place. Launcher menus vary by device.")
-    SupportingText("AI generation isn’t available yet.")
 }
 
 @Composable

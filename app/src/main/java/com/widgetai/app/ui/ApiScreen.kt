@@ -51,7 +51,7 @@ internal fun ApiScreen(
         Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.large) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(if (settings.keyConfigured) "API key saved" else "No API key saved", style = MaterialTheme.typography.titleMedium)
-                Text("The test sends saved credentials to your HTTPS endpoint to list models. No widget data is sent.")
+                Text("Connection tests only list models. AI requests send your instructions and the design being refined to this endpoint. Your provider may charge for them.")
             }
         }
         SectionTitle("Connection details")

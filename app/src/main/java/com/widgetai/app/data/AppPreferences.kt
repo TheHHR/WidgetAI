@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -95,6 +96,32 @@ class AppPreferences private constructor(context: Context) {
 
     suspend fun clearCustomHeaders() {
         store.edit { it.remove(HEADERS) }
+    }
+
+    /** Sends only this request and optional validated V1 design to the saved provider. */
+    suspend fun generateWidget(prompt: String, existingJson: String? = null): GeneratedWidget = withContext(Dispatchers.IO) {
+        try {
+            // One immutable snapshot: never combine a changed destination with old credentials.
+            val prefs = store.data.first()
+            val saved = prefs.endpoint()
+            val url = ProviderValidation.endpoint(saved)
+            val model = ProviderValidation.model(prefs.model())
+            val timeout = ProviderValidation.timeout(prefs.timeoutSeconds())
+            val key = prefs[API_KEY]?.let { ProviderValidation.key(ProviderSecretCipher.decrypt(saved, API_KEY.name, it)) }
+            val headers = prefs[HEADERS]?.let {
+                ProviderValidation.headers(Json.decodeFromString<Map<String, String>>(ProviderSecretCipher.decrypt(saved, HEADERS.name, it)))
+            }.orEmpty()
+            WidgetGeneration.generate(url, model, key, headers, timeout, prompt, existingJson)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: WidgetGenerationException) {
+            throw e
+        } catch (_: ProviderValidationException) {
+            throw WidgetGenerationException("Check the saved HTTPS base URL, model ID and credentials in API settings.")
+        } catch (_: Exception) {
+            // Never attach a provider response, URL, request headers, or platform exception as a cause.
+            throw WidgetGenerationException("Could not read saved provider settings. Check or replace them and retry.")
+        }
     }
 
     /** Tests draft overrides without saving them. Endpoint changes never reuse saved credentials. */

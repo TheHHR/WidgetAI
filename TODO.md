@@ -16,8 +16,9 @@
 
 ## Phase 3 — AI
 
-- [ ] OpenAI-compatible Chat Completions; provider capability negotiation, structured output, bounded correction/retry, streaming, token usage.
-- [ ] Initial prompts, generation, variations, conversational edits that preserve unrelated fields.
+- [x] First Chat Completions client: V1 structured output, bounded validation/correction, optional token usage, generate and refine before saving.
+- [ ] Streaming, advanced generation controls, broader provider compatibility testing.
+- [ ] Device smoke test with a real provider: configure, generate, refine, save, reopen, pin. Verify offline, timeout, rejection, and cancellation UX.
 - [ ] Local version history, undo/redo, and regeneration; protect credentials in every path.
 
 ## Phase 4 — Launcher widgets

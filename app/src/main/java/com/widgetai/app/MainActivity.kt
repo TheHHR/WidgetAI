@@ -6,9 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
@@ -40,7 +38,11 @@ import com.widgetai.app.renderer.WidgetPreview
 import com.widgetai.app.spec.SAMPLE_WIDGET_JSON
 import com.widgetai.app.ui.ApiScreen
 import com.widgetai.app.ui.EditorScreen
+import com.widgetai.app.ui.GenerationScreen
 import com.widgetai.app.ui.GeneralScreen
+import com.widgetai.app.ui.StudioPager
+import com.widgetai.app.ui.rememberReduceMotion
+import com.widgetai.app.ui.switchTab
 import com.widgetai.app.ui.HomeScreen
 import com.widgetai.app.ui.LibraryScreen
 import com.widgetai.app.ui.StudioGlyph
@@ -87,9 +89,11 @@ private fun WidgetStudio(model: StudioViewModel, requestPin: (String) -> Boolean
             snackbar.showSnackbar(message)
         }
     }
+    val reduceMotion = rememberReduceMotion()
+    fun openGeneration(id: Long = 0L) { nav.navigate("generate/$id") { launchSingleTop = true } }
     fun openEditor() { nav.navigate("editor/0") { launchSingleTop = true } }
     fun openApi() { nav.navigate("api") { launchSingleTop = true } }
-    fun openTab(tab: Tab) { scope.launch { pager.animateScrollToPage(tab.ordinal) } }
+    fun openTab(tab: Tab) { scope.launch { pager.switchTab(tab.ordinal, reduceMotion) } }
     BackHandler(enabled = route == "studio" && pager.currentPage != Tab.Home.ordinal) { openTab(Tab.Home) }
 
     WidgetTheme(preferences.darkOverride, preferences.dynamicColor) {
@@ -99,6 +103,7 @@ private fun WidgetStudio(model: StudioViewModel, requestPin: (String) -> Boolean
                     title = { Text(when (route) {
                         "editor/{id}" -> "Widget editor"
                         "api" -> "API settings"
+                        "generate/{id}" -> "AI studio"
                         else -> if (tab == Tab.Home) "WidgetAI" else tab?.title ?: "WidgetAI"
                     }) },
                     navigationIcon = {
@@ -127,7 +132,7 @@ private fun WidgetStudio(model: StudioViewModel, requestPin: (String) -> Boolean
             Box(Modifier.padding(padding)) {
                 NavHost(navController = nav, startDestination = "studio") {
                     composable("studio") {
-                        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
+                        StudioPager(state = pager) { page ->
                             when (Tab.entries[page]) {
                                 Tab.Home -> HomeScreen(
                                     keyStatus = if (preferences.keyConfigured) "API key saved on this device" else "Connect a provider when ready",
@@ -135,16 +140,27 @@ private fun WidgetStudio(model: StudioViewModel, requestPin: (String) -> Boolean
                                     openLibrary = { openTab(Tab.Library) },
                                     openApi = ::openApi,
                                     pinSample = { pin(SAMPLE_WIDGET_JSON) },
+                                    openGeneration = { openGeneration() },
                                 )
                                 Tab.Library -> LibraryScreen(widgets, busy, { it.title }, ::openEditor,
                                     { nav.navigate("editor/${it.id}") { launchSingleTop = true } },
-                                    { model.duplicate(it.id) }, { pin(it.specJson) }, { model.delete(it.id) })
+                                    { model.duplicate(it.id) }, { pin(it.specJson) }, { model.delete(it.id) },
+                                    refine = { openGeneration(it.id) }, specJson = { it.specJson })
                                 Tab.Settings -> GeneralScreen(preferences.darkOverride, preferences.dynamicColor, busy, model::setTheme, model::setDynamic, ::openApi)
                             }
                         }
                     }
                     composable("api") {
                         ApiScreen(preferences, busy, model::saveApi, model::clearKey, model::clearHeaders, model::testConnection)
+                    }
+                    composable("generate/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+                        val id = entry.arguments?.getLong("id") ?: 0L
+                        val source = widgets?.firstOrNull { it.id == id }
+                        if (id == 0L || source != null) {
+                            GenerationScreen(source, preferences, ::openApi) {
+                                if (nav.currentBackStackEntry == entry) { nav.popBackStack(); openTab(Tab.Library) }
+                            }
+                        } else StudioPage { SupportingText(if (widgets == null) "Loading design…" else "Design no longer exists.") }
                     }
                     composable("editor/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
                         val id = entry.arguments?.getLong("id") ?: 0L
