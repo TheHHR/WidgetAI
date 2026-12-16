@@ -9,10 +9,13 @@ class WidgetSpec internal constructor(
     val height: Int,
     val backgroundArgb: Int,
     layers: List<WidgetLayer>,
+    val feature: WidgetFeature? = null,
 ) {
     /** Back-to-front drawing order. */
     val layers: List<WidgetLayer> = Collections.unmodifiableList(ArrayList(layers))
 }
+
+enum class WidgetFeature { CLOCK, MEDIA }
 
 enum class GradientDirection { HORIZONTAL, VERTICAL }
 
@@ -63,6 +66,28 @@ const val SAMPLE_WIDGET_JSON = """
      "color": "#FFFFFF", "text": "Hello, widgets", "fontSize": 28},
     {"type": "text", "x": 28, "y": 88, "width": 264, "height": 28,
      "color": "#DDD6FF", "text": "Made from a widget spec", "fontSize": 16}
+  ]
+}
+"""
+
+const val LIVE_CLOCK_JSON = """
+{
+  "version": 1, "width": 320, "height": 160, "background": "#12243B", "feature": "clock",
+  "layers": [
+    {"type": "oval", "x": 20, "y": 24, "width": 16, "height": 16, "color": "#70DED2"},
+    {"type": "text", "x": 48, "y": 19, "width": 248, "height": 36,
+     "color": "#E3FFFB", "text": "Local time", "fontSize": 22}
+  ]
+}
+"""
+
+const val MEDIA_CONTROLS_JSON = """
+{
+  "version": 1, "width": 320, "height": 160, "background": "#302036", "feature": "media",
+  "layers": [
+    {"type": "rect", "x": 20, "y": 20, "width": 5, "height": 32, "radius": 2, "color": "#FF9CB4"},
+    {"type": "text", "x": 40, "y": 20, "width": 256, "height": 36,
+     "color": "#FFF1F4", "text": "Media controls", "fontSize": 22}
   ]
 }
 """

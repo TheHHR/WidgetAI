@@ -23,6 +23,24 @@ class WidgetSpecParserTest {
     }
 
     @Test
+    fun featureSamplesReserveLowerHalfAndStaticSpecNeedsNoFeature() {
+        assertEquals(null, WidgetSpecParser.parse(SAMPLE_WIDGET_JSON).feature)
+        for ((json, feature) in listOf(LIVE_CLOCK_JSON to WidgetFeature.CLOCK, MEDIA_CONTROLS_JSON to WidgetFeature.MEDIA)) {
+            val spec = WidgetSpecParser.parse(json)
+            assertEquals(feature, spec.feature)
+            assertTrue(spec.layers.all { it.y + it.height <= spec.height / 2 })
+        }
+    }
+
+    @Test
+    fun featureRequiresExactSupportedStringAtRoot() {
+        for (value in listOf("null", "true", "1", "{}", "[]", "\"\"", "\"CLOCK\"", "\"media \"", "\"static\"")) {
+            assertInvalid("$.feature", widget().dropLast(1) + ""","feature":$value}""")
+        }
+        assertInvalid("$.layers[0]", widget(RECT.dropLast(1) + ""","feature":"clock"}"""))
+    }
+
+    @Test
     fun backgroundOnlyAndRectangleAtFarEdgeAreValid() {
         assertTrue(WidgetSpecParser.parse(widget()).layers.isEmpty())
         val layer = WidgetSpecParser.parse(widget(RECT)).layers.single() as WidgetLayer.Rectangle

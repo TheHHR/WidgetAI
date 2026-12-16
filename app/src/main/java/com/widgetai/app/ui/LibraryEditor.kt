@@ -49,6 +49,8 @@ internal fun <T> LibraryScreen(
     busy: Boolean,
     name: (T) -> String,
     openNew: () -> Unit,
+    liveClock: () -> Unit,
+    mediaControls: () -> Unit,
     edit: (T) -> Unit,
     duplicate: (T) -> Unit,
     pin: (T) -> Unit,
@@ -63,6 +65,16 @@ internal fun <T> LibraryScreen(
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    SectionTitle("Live widgets")
+                    SupportingText("Open a design, save it, then add it to your home screen.")
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(liveClock) { Text("Live clock") }
+                        OutlinedButton(mediaControls) { Text("Media controls") }
+                    }
+                }
+            }
             item { SectionTitle("Saved widgets") }
             when {
                 widgets == null -> item {

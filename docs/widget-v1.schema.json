@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WidgetAI Canvas Specification V1",
-  "description": "In-app preview only. Runtime validation additionally checks layer bounds against canvas dimensions and rejects blank text and control characters.",
+  "description": "Runtime validation additionally checks layer bounds against canvas dimensions and rejects blank text and control characters.",
   "type": "object",
   "required": ["version", "width", "height", "background", "layers"],
   "additionalProperties": false,
@@ -10,6 +10,11 @@
     "width": { "$ref": "#/$defs/dimension" },
     "height": { "$ref": "#/$defs/dimension" },
     "background": { "$ref": "#/$defs/color" },
+    "feature": {
+      "description": "Optional native overlay centered in the bottom half, above the drawn layers. Reserve this area for a live local clock or media controls. Omit for a static canvas.",
+      "type": "string",
+      "enum": ["clock", "media"]
+    },
     "layers": {
       "type": "array",
       "maxItems": 32,

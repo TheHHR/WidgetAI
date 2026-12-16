@@ -13,9 +13,20 @@ android {
         applicationId = "com.widgetai.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.2.0-alpha.3"
+        versionCode = 6
+        versionName = "0.3.0"
     }
+
+    signingConfigs {
+        create("release") {
+            // Keep release packaging on the signed path even when CI credentials are absent.
+            storeFile = file(providers.environmentVariable("WIDGETAI_KEYSTORE_PATH").getOrElse("missing-release-keystore"))
+            storePassword = providers.environmentVariable("WIDGETAI_KEYSTORE_PASSWORD").getOrElse("")
+            keyAlias = "widgetai"
+            keyPassword = storePassword
+        }
+    }
+    buildTypes.named("release") { signingConfig = signingConfigs.getByName("release") }
 
     buildFeatures { compose = true }
     compileOptions {

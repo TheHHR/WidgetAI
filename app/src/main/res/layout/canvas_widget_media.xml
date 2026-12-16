@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <ImageView
+        android:id="@id/canvas_widget_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter"
+        android:src="#302036" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="bottom"
+        android:weightSum="2">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="#ED17162A"
+            android:orientation="horizontal">
+            <ImageButton
+                android:id="@+id/canvas_media_previous"
+                style="@style/CanvasMediaButton"
+                android:contentDescription="@string/canvas_media_previous"
+                android:src="@android:drawable/ic_media_previous" />
+            <ImageButton
+                android:id="@+id/canvas_media_toggle"
+                style="@style/CanvasMediaButton"
+                android:contentDescription="@string/canvas_media_toggle"
+                android:src="@drawable/canvas_media_toggle" />
+            <ImageButton
+                android:id="@+id/canvas_media_next"
+                style="@style/CanvasMediaButton"
+                android:contentDescription="@string/canvas_media_next"
+                android:src="@android:drawable/ic_media_next" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

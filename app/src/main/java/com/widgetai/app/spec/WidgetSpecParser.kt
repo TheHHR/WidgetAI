@@ -26,7 +26,7 @@ object WidgetSpecParser {
     private val rectFields = ovalFields + "radius"
     private val gradientFields = setOf("startColor", "endColor", "direction")
     private val textFields = layerFields + setOf("text", "fontSize")
-    private val rootFields = setOf("version", "width", "height", "background", "layers")
+    private val rootFields = setOf("version", "width", "height", "background", "layers", "feature")
 
     /** Parses and validates V1 JSON, or throws [WidgetSpecException]. No Android runtime needed. */
     fun parse(json: String): WidgetSpec {
@@ -45,9 +45,17 @@ object WidgetSpecParser {
         val background = root["background"].colorAt("$.background")
         val layers = root["layers"] as? JsonArray ?: invalid("$.layers", "expected an array")
         if (layers.size > MAX_LAYERS) invalid("$.layers", "at most $MAX_LAYERS layers allowed")
-        return WidgetSpec(version, width, height, background, layers.mapIndexed { index, layer ->
+        val feature = root["feature"]?.let {
+            when (it.stringAt("$.feature")) {
+                "clock" -> WidgetFeature.CLOCK
+                "media" -> WidgetFeature.MEDIA
+                else -> invalid("$.feature", "expected clock or media")
+            }
+        }
+        val parsedLayers = layers.mapIndexed { index, layer ->
             parseLayer(layer, "$.layers[$index]", width, height)
-        })
+        }
+        return WidgetSpec(version, width, height, background, parsedLayers, feature)
     }
 
     private fun parseLayer(element: JsonElement, path: String, canvasWidth: Int, canvasHeight: Int): WidgetLayer {

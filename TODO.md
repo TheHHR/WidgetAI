@@ -31,6 +31,8 @@
 
 ## Phase 5 — Data and polish
 
-- [ ] Time/date, battery, static data, weather and online connectors with offline cache and WorkManager.
+- [x] Native live clock and allowlisted media controls without polling or notification access.
+- [ ] Test media routing across players and launchers; add battery, date, weather and online connectors with offline cache.
 - [ ] Coil asset loading and bounded caching, fonts, charts, supported controls, and generated artwork.
-- [ ] Export/import without secrets; app localization, device tests, and release signing.
+- [x] Persistent release signing and stable-update checks in CI.
+- [ ] Export/import without secrets; app localization and device tests.

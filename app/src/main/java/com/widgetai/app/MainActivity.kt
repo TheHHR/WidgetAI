@@ -33,6 +33,8 @@ import androidx.navigation.navArgument
 import com.widgetai.app.launcher.requestPinCanvasWidget
 import com.widgetai.app.renderer.WidgetPreview
 import com.widgetai.app.spec.SAMPLE_WIDGET_JSON
+import com.widgetai.app.spec.LIVE_CLOCK_JSON
+import com.widgetai.app.spec.MEDIA_CONTROLS_JSON
 import com.widgetai.app.ui.*
 import kotlinx.coroutines.launch
 
@@ -72,7 +74,7 @@ private fun WidgetStudio(model: StudioViewModel, requestPin: (String) -> Boolean
             topBar = {
                 TopAppBar(
                     title = { Text(when (route) {
-                        "editor/{id}" -> "Widget editor"
+                        "editor/{id}", "starter/{feature}" -> "Widget editor"
                         "api" -> "API settings"
                         "settings" -> "Settings"
                         "generate/{id}" -> "AI Studio"
@@ -107,6 +109,7 @@ private fun WidgetStudio(model: StudioViewModel, requestPin: (String) -> Boolean
                 NavHost(navController = nav, startDestination = "library") {
                     composable("library") {
                         LibraryScreen(widgets, busy, { it.title }, { open("editor/0") },
+                            { open("starter/clock") }, { open("starter/media") },
                             { open("editor/${it.id}") }, { model.duplicate(it.id) }, { pin(it.specJson) }, { model.delete(it.id) },
                             refine = { open("generate/${it.id}") }, specJson = { it.specJson })
                     }
@@ -124,6 +127,15 @@ private fun WidgetStudio(model: StudioViewModel, requestPin: (String) -> Boolean
                                 if (nav.currentBackStackEntry == entry) nav.popBackStack()
                             }
                         } else StudioPage { SupportingText(if (widgets == null) "Loading design…" else "Design no longer exists.") }
+                    }
+                    composable("starter/{feature}") { entry ->
+                        val clock = entry.arguments?.getString("feature") == "clock"
+                        EditorScreen(if (clock) "Live clock" else "Media controls", "", if (clock) LIVE_CLOCK_JSON else MEDIA_CONTROLS_JSON,
+                            busy, preview = { WidgetPreview(it) }) { name, prompt, json ->
+                            model.saveWidget(0L, name, prompt, json) {
+                                if (nav.currentBackStackEntry == entry) nav.popBackStack()
+                            }
+                        }
                     }
                     composable("editor/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
                         val id = entry.arguments?.getLong("id") ?: 0L

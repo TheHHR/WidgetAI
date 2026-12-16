@@ -3,4 +3,20 @@
     <string name="canvas_widget_name">Canvas</string>
     <string name="canvas_widget_description">Add the Canvas sample. Pin saved drafts from WidgetAI.</string>
     <string name="canvas_widget_sample_description">Hello, widgets. Made from a widget spec.</string>
+    <string name="canvas_clock_name">Clock</string>
+    <string name="canvas_clock_description">Show the current local time.</string>
+    <string name="canvas_media_name">Media Controls</string>
+    <string name="canvas_media_description">Control the current media player.</string>
+    <string name="canvas_media_previous">Previous track</string>
+    <string name="canvas_media_toggle">Play or pause</string>
+    <string name="canvas_media_next">Next track</string>
+    <style name="CanvasMediaButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">?android:attr/selectableItemBackground</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:padding">10dp</item>
+        <item name="android:tint">#FFFFFF</item>
+    </style>
 </resources>

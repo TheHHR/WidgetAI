@@ -11,20 +11,26 @@ import android.os.Bundle
 import android.widget.RemoteViews
 import com.widgetai.app.R
 import com.widgetai.app.renderer.WidgetRenderer
+import com.widgetai.app.spec.LIVE_CLOCK_JSON
+import com.widgetai.app.spec.MEDIA_CONTROLS_JSON
 import com.widgetai.app.spec.SAMPLE_WIDGET_JSON
+import com.widgetai.app.spec.WidgetFeature
 import com.widgetai.app.spec.WidgetLayer
 import com.widgetai.app.spec.WidgetSpec
 import com.widgetai.app.spec.WidgetSpecException
 import com.widgetai.app.spec.WidgetSpecParser
 import kotlin.math.roundToInt
 
-class CanvasWidgetProvider : AppWidgetProvider() {
+class LiveClockWidgetProvider : CanvasWidgetProvider(LIVE_CLOCK_JSON)
+class MediaControlsWidgetProvider : CanvasWidgetProvider(MEDIA_CONTROLS_JSON)
+
+open class CanvasWidgetProvider(private val defaultJson: String = SAMPLE_WIDGET_JSON) : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
-        appWidgetIds.forEach { updateCanvasWidget(context, manager, it) }
+        appWidgetIds.forEach { updateCanvasWidget(context, manager, it, defaultJson = defaultJson) }
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
-        updateCanvasWidget(context, manager, id, options)
+        updateCanvasWidget(context, manager, id, options, defaultJson)
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
@@ -34,6 +40,10 @@ class CanvasWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        CanvasMediaControl.entries.firstOrNull { it.action == intent.action }?.let {
+            it.dispatch(context)
+            return
+        }
         if (intent.action != ACTION_CANVAS_PINNED) {
             super.onReceive(context, intent)
             return
@@ -72,13 +82,15 @@ internal fun updateCanvasWidget(
     manager: AppWidgetManager,
     id: Int,
     options: Bundle = manager.getAppWidgetOptions(id),
+    defaultJson: String = SAMPLE_WIDGET_JSON,
 ) {
-    val json = context.canvasWidgetPrefs().getString(id.toString(), null)
-    val draft = json?.let(::parseCanvasSpec)
-    val spec = draft ?: WidgetSpecParser.parse(SAMPLE_WIDGET_JSON)
+    val draft = if (defaultJson == SAMPLE_WIDGET_JSON) {
+        context.canvasWidgetPrefs().getString(id.toString(), null)?.let(::parseCanvasSpec)
+    } else null
+    val spec = draft ?: WidgetSpecParser.parse(defaultJson)
     val width = options.renderDp(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180)
     val height = options.renderDp(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 90)
-    manager.updateAppWidget(id, canvasWidgetViews(context, spec, width, height, sample = draft == null))
+    manager.updateAppWidget(id, canvasWidgetViews(context, spec, width, height, sample = draft == null && defaultJson == SAMPLE_WIDGET_JSON))
 }
 
 private fun Bundle.renderDp(maxKey: String, minKey: String, fallback: Int): Int =
@@ -94,7 +106,16 @@ internal fun canvasWidgetViews(context: Context, spec: WidgetSpec, widthDp: Int,
         Bitmap.Config.ARGB_8888,
     )
     WidgetRenderer(spec).draw(Canvas(bitmap), bitmap.width.toFloat(), bitmap.height.toFloat())
-    return RemoteViews(context.packageName, R.layout.canvas_widget).apply {
+    // Match the preview: fit-center artwork behind a full-width overlay in the lower half.
+    val layout = when (spec.feature) {
+        WidgetFeature.CLOCK -> R.layout.canvas_widget_clock
+        WidgetFeature.MEDIA -> R.layout.canvas_widget_media
+        null -> R.layout.canvas_widget
+    }
+    return RemoteViews(context.packageName, layout).apply {
+        if (layout == R.layout.canvas_widget_media) CanvasMediaControl.entries.forEach {
+            setOnClickPendingIntent(it.viewId, it.click(context))
+        }
         setImageViewBitmap(R.id.canvas_widget_image, bitmap)
         val description = if (sample) context.getString(R.string.canvas_widget_sample_description)
         else spec.layers.filterIsInstance<WidgetLayer.Text>().joinToString(". ") { it.text }
