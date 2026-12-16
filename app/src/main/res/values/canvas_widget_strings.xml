@@ -2,7 +2,7 @@
 <resources>
     <string name="canvas_widget_name">Canvas</string>
     <string name="canvas_widget_description">Add the Canvas sample. Pin saved drafts from WidgetAI.</string>
-    <string name="canvas_widget_sample_description">Hello, widgets. Made from a widget spec.</string>
+    <string name="canvas_widget_sample_description">One thing at a time.</string>
     <string name="canvas_clock_name">Clock</string>
     <string name="canvas_clock_description">Show the current local time.</string>
     <string name="canvas_media_name">Media Controls</string>
@@ -10,13 +10,24 @@
     <string name="canvas_media_previous">Previous track</string>
     <string name="canvas_media_toggle">Play or pause</string>
     <string name="canvas_media_next">Next track</string>
+    <string name="canvas_media_no_track">No track info</string>
+    <string name="canvas_media_no_title">No title</string>
+    <string name="canvas_media_no_cover">Music note placeholder. No artwork available.</string>
+    <string name="canvas_media_cover">Artwork from media player</string>
+    <style name="CanvasTrackLine">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
     <style name="CanvasMediaButton">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">match_parent</item>
         <item name="android:layout_weight">1</item>
         <item name="android:background">?android:attr/selectableItemBackground</item>
-        <item name="android:scaleType">fitCenter</item>
-        <item name="android:padding">10dp</item>
+        <item name="android:scaleType">centerInside</item>
+        <item name="android:padding">2dp</item>
         <item name="android:tint">#FFFFFF</item>
     </style>
 </resources>

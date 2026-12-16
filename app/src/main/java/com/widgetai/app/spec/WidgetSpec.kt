@@ -58,14 +58,15 @@ const val SAMPLE_WIDGET_JSON = """
   "version": 1,
   "width": 320,
   "height": 160,
-  "background": "#17162A",
+  "background": "#F4ECD9",
   "layers": [
-    {"type": "rect", "x": 12, "y": 12, "width": 296, "height": 136,
-     "color": "#302B55", "radius": 16},
-    {"type": "text", "x": 28, "y": 34, "width": 264, "height": 40,
-     "color": "#FFFFFF", "text": "Hello, widgets", "fontSize": 28},
-    {"type": "text", "x": 28, "y": 88, "width": 264, "height": 28,
-     "color": "#DDD6FF", "text": "Made from a widget spec", "fontSize": 16}
+    {"type": "oval", "x": 204, "y": 34, "width": 92, "height": 92, "color": "#D2C7AC"},
+    {"type": "oval", "x": 216, "y": 46, "width": 68, "height": 68, "color": "#F4ECD9"},
+    {"type": "oval", "x": 236, "y": 66, "width": 28, "height": 28, "color": "#AD492A"},
+    {"type": "text", "x": 24, "y": 38, "width": 176, "height": 44,
+     "color": "#25291F", "text": "One thing", "fontSize": 36},
+    {"type": "text", "x": 24, "y": 80, "width": 176, "height": 44,
+     "color": "#25291F", "text": "at a time.", "fontSize": 36}
   ]
 }
 """
@@ -74,9 +75,11 @@ const val LIVE_CLOCK_JSON = """
 {
   "version": 1, "width": 320, "height": 160, "background": "#12243B", "feature": "clock",
   "layers": [
-    {"type": "oval", "x": 20, "y": 24, "width": 16, "height": 16, "color": "#70DED2"},
-    {"type": "text", "x": 48, "y": 19, "width": 248, "height": 36,
-     "color": "#E3FFFB", "text": "Local time", "fontSize": 22}
+    {"type": "text", "x": 24, "y": 25, "width": 172, "height": 36,
+     "color": "#EFF5FA", "text": "Local time", "fontSize": 26},
+    {"type": "oval", "x": 240, "y": 22, "width": 36, "height": 36, "color": "#E9B97D"},
+    {"type": "rect", "x": 224, "y": 42, "width": 68, "height": 20, "color": "#12243B"},
+    {"type": "rect", "x": 220, "y": 46, "width": 76, "height": 4, "color": "#E9B97D"}
   ]
 }
 """
@@ -85,9 +88,12 @@ const val MEDIA_CONTROLS_JSON = """
 {
   "version": 1, "width": 320, "height": 160, "background": "#302036", "feature": "media",
   "layers": [
-    {"type": "rect", "x": 20, "y": 20, "width": 5, "height": 32, "radius": 2, "color": "#FF9CB4"},
-    {"type": "text", "x": 40, "y": 20, "width": 256, "height": 36,
-     "color": "#FFF1F4", "text": "Media controls", "fontSize": 22}
+    {"type": "text", "x": 24, "y": 25, "width": 196, "height": 36,
+     "color": "#FFF1F4", "text": "Playback", "fontSize": 26},
+    {"type": "oval", "x": 244, "y": 14, "width": 52, "height": 52, "color": "#DCACA2"},
+    {"type": "oval", "x": 251, "y": 21, "width": 38, "height": 38, "color": "#302036"},
+    {"type": "oval", "x": 260, "y": 30, "width": 20, "height": 20, "color": "#DCACA2"},
+    {"type": "oval", "x": 267, "y": 37, "width": 6, "height": 6, "color": "#302036"}
   ]
 }
 """

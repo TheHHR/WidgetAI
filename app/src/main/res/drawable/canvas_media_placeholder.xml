@@ -1,0 +1,6 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp" android:height="36dp" android:viewportWidth="36" android:viewportHeight="36">
+    <!-- A music-note glyph, not stock album art. -->
+    <path android:fillColor="#45303F" android:pathData="M6,0h24q6,0 6,6v24q0,6 -6,6h-24q-6,0 -6,-6v-24q0,-6 6,-6z" />
+    <path android:fillColor="#F1BCCB" android:pathData="M16,10l10,-2v5l-7,1.5v9c0,3 -2,5 -5,5s-5,-1.8 -5,-4.1S11.2,20 14.2,20c0.6,0 1.2,0.1 1.8,0.3z" />
+</vector>

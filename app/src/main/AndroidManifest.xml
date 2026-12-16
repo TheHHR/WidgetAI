@@ -15,6 +15,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".media.MediaAccessService"
+            android:exported="false"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+            <!-- Access is for media sessions only. Request no notification deliveries. -->
+            <meta-data android:name="android.service.notification.default_filter_types" android:value="0" />
+            <meta-data android:name="android.service.notification.disabled_filter_types" android:value="15" />
+        </service>
         <receiver
             android:name=".launcher.CanvasWidgetProvider"
             android:exported="false"

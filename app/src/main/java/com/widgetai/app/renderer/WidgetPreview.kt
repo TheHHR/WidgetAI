@@ -1,16 +1,12 @@
 package com.widgetai.app.renderer
 
-import android.graphics.Color
-import android.util.TypedValue
-import android.view.Gravity
-import android.widget.TextClock
-import android.widget.TextView
+import android.view.LayoutInflater
+import android.view.View
+import com.widgetai.app.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -53,23 +49,22 @@ fun WidgetPreview(spec: WidgetSpec, modifier: Modifier = Modifier) {
             spec.feature?.let { feature ->
                 key(feature) {
                     AndroidView(
-                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.5f),
+                        modifier = Modifier.fillMaxSize(),
                         factory = { context ->
-                            val view = when (feature) {
-                                WidgetFeature.CLOCK -> TextClock(context) // System locale and 12/24-hour preference.
-                                WidgetFeature.MEDIA -> TextView(context).apply {
-                                    text = "Previous   ·   Play/Pause   ·   Next"
-                                    contentDescription = "Media controls preview: previous, play or pause, next"
+                            // Use the actual overlay. Editor previews show the placeholder, not private track data.
+                            val layout = if (feature == WidgetFeature.CLOCK) R.layout.canvas_widget_clock else R.layout.canvas_widget_media
+                            LayoutInflater.from(context).inflate(layout, null).apply {
+                                findViewById<View>(R.id.canvas_widget_image).visibility = View.GONE
+                                if (feature == WidgetFeature.MEDIA) {
+                                    listOf(R.id.canvas_media_previous, R.id.canvas_media_toggle, R.id.canvas_media_next).forEach { id ->
+                                        findViewById<View>(id).apply { isClickable = false; isFocusable = false }
+                                    }
                                 }
                             }
-                            view.apply {
-                                gravity = Gravity.CENTER
-                                maxLines = 1
-                                setBackgroundColor(0xED17162A.toInt())
-                                setTextColor(Color.WHITE)
-                                val maxSp = if (feature == WidgetFeature.CLOCK) 22 else 16
-                                setAutoSizeTextTypeUniformWithConfiguration(4, maxSp, 1, TypedValue.COMPLEX_UNIT_SP)
-                            }
+                        },
+                        update = { view ->
+                            view.findViewById<View>(R.id.canvas_media_text)?.visibility =
+                                if (width < 144.dp || height < 64.dp) View.GONE else View.VISIBLE
                         },
                     )
                 }

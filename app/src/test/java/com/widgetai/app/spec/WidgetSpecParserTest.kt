@@ -12,14 +12,10 @@ class WidgetSpecParserTest {
         assertEquals(1, spec.version)
         assertEquals(320, spec.width)
         assertEquals(160, spec.height)
-        assertEquals(0xFF17162A.toInt(), spec.backgroundArgb)
-        assertEquals(3, spec.layers.size)
-        val rectangle = spec.layers[0] as WidgetLayer.Rectangle
-        assertEquals(12, rectangle.x)
-        assertEquals(296, rectangle.width)
-        assertEquals(16, rectangle.radius)
-        assertEquals("Hello, widgets", (spec.layers[1] as WidgetLayer.Text).text)
-        assertEquals(16, (spec.layers[2] as WidgetLayer.Text).fontSize)
+        val (rim, opening, dot) = spec.layers.take(3).map { it as WidgetLayer.Oval }
+        assertTrue(rim.width > opening.width && opening.width > dot.width)
+        assertEquals(spec.backgroundArgb, opening.colorArgb)
+        assertEquals("One thing at a time.", spec.layers.drop(3).joinToString(" ") { (it as WidgetLayer.Text).text })
     }
 
     @Test

@@ -1,40 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_width="match_parent" android:layout_height="match_parent">
     <ImageView
         android:id="@id/canvas_widget_image"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:scaleType="fitCenter"
-        android:src="#302036" />
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitCenter" android:src="#302036" />
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:gravity="bottom"
-        android:weightSum="2">
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical" android:gravity="bottom" android:weightSum="2">
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:background="#ED17162A"
-            android:orientation="horizontal">
+            android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+            android:orientation="horizontal" android:gravity="center_vertical"
+            android:paddingStart="4dp" android:paddingEnd="2dp" android:background="#F2201726">
+            <ImageView
+                android:id="@+id/canvas_media_artwork"
+                android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.1"
+                android:padding="2dp" android:scaleType="fitCenter"
+                android:src="@drawable/canvas_media_placeholder"
+                android:contentDescription="@string/canvas_media_no_cover" />
+            <LinearLayout
+                android:id="@+id/canvas_media_text"
+                android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="2.5"
+                android:paddingStart="4dp" android:paddingEnd="2dp"
+                android:orientation="vertical" android:gravity="center_vertical">
+                <TextView
+                    android:id="@+id/canvas_media_title" style="@style/CanvasTrackLine"
+                    android:textStyle="bold" android:textColor="#FFF4F6" android:textSize="14sp"
+                    android:text="@string/canvas_media_no_track" />
+                <TextView
+                    android:id="@+id/canvas_media_artist" style="@style/CanvasTrackLine"
+                    android:textColor="#E1C5CF" android:textSize="12sp" android:visibility="gone" />
+            </LinearLayout>
             <ImageButton
-                android:id="@+id/canvas_media_previous"
-                style="@style/CanvasMediaButton"
-                android:contentDescription="@string/canvas_media_previous"
-                android:src="@android:drawable/ic_media_previous" />
+                android:id="@+id/canvas_media_previous" style="@style/CanvasMediaButton"
+                android:contentDescription="@string/canvas_media_previous" android:src="@drawable/canvas_media_previous" />
             <ImageButton
-                android:id="@+id/canvas_media_toggle"
-                style="@style/CanvasMediaButton"
-                android:contentDescription="@string/canvas_media_toggle"
-                android:src="@drawable/canvas_media_toggle" />
+                android:id="@+id/canvas_media_toggle" style="@style/CanvasMediaButton"
+                android:contentDescription="@string/canvas_media_toggle" android:src="@drawable/canvas_media_toggle" />
             <ImageButton
-                android:id="@+id/canvas_media_next"
-                style="@style/CanvasMediaButton"
-                android:contentDescription="@string/canvas_media_next"
-                android:src="@android:drawable/ic_media_next" />
+                android:id="@+id/canvas_media_next" style="@style/CanvasMediaButton"
+                android:contentDescription="@string/canvas_media_next" android:src="@drawable/canvas_media_next" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

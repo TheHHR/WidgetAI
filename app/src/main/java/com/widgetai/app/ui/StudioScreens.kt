@@ -170,6 +170,8 @@ internal fun GeneralScreen(
         }
     }
     HorizontalDivider()
+    SectionTitle("Device access")
+    MediaAccessCard()
     SectionTitle("Provider")
     StudioLink("API settings", "Manage endpoint, model, and API key", StudioGlyph.Key, openApi)
 }

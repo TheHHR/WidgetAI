@@ -32,7 +32,8 @@
 ## Phase 5 — Data and polish
 
 - [x] Native live clock and allowlisted media controls without polling or notification access.
-- [ ] Test media routing across players and launchers; add battery, date, weather and online connectors with offline cache.
+- [x] Optional media-session access for locally published album art, artist and title.
+- [ ] Device matrix: enable/revoke notification access during playback; verify cover, resize, player handoff and denied fallback across launchers. Add battery, date, weather and online connectors with offline cache.
 - [ ] Coil asset loading and bounded caching, fonts, charts, supported controls, and generated artwork.
 - [x] Persistent release signing and stable-update checks in CI.
 - [ ] Export/import without secrets; app localization and device tests.

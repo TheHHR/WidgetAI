@@ -4,6 +4,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -106,7 +111,13 @@ private fun WidgetStudio(model: StudioViewModel, requestPin: (String) -> Boolean
             snackbarHost = { SnackbarHost(snackbar) },
         ) { padding ->
             Box(Modifier.padding(padding)) {
-                NavHost(navController = nav, startDestination = "library") {
+                NavHost(
+                    navController = nav, startDestination = "library",
+                    enterTransition = { fadeIn(tween(150)) + slideInVertically(tween(180)) { it / 28 } },
+                    exitTransition = { fadeOut(tween(90)) },
+                    popEnterTransition = { fadeIn(tween(140)) },
+                    popExitTransition = { fadeOut(tween(100)) + slideOutVertically(tween(140)) { it / 28 } },
+                ) {
                     composable("library") {
                         LibraryScreen(widgets, busy, { it.title }, { open("editor/0") },
                             { open("starter/clock") }, { open("starter/media") },
@@ -143,7 +154,7 @@ private fun WidgetStudio(model: StudioViewModel, requestPin: (String) -> Boolean
                         if (id != 0L && widget == null) {
                             StudioPage { SupportingText(if (widgets == null) "Loading widget…" else "Widget no longer exists.") }
                         } else {
-                            EditorScreen(widget?.title ?: "Hello, widgets", widget?.prompt.orEmpty(), widget?.specJson ?: SAMPLE_WIDGET_JSON,
+                            EditorScreen(widget?.title ?: "One thing at a time", widget?.prompt.orEmpty(), widget?.specJson ?: SAMPLE_WIDGET_JSON,
                                 busy, preview = { WidgetPreview(it) }) { name, prompt, json ->
                                 model.saveWidget(id, name, prompt, json) {
                                     if (nav.currentBackStackEntry == entry) nav.popBackStack()
