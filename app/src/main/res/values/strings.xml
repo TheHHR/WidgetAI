@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">WidgetAI</string>
+    <style name="Theme.WidgetAI" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowBackground">#15121B</item>
+    </style>
+</resources>

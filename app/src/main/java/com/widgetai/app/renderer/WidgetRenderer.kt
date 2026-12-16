@@ -1,0 +1,68 @@
+package com.widgetai.app.renderer
+
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.text.StaticLayout
+import android.text.TextPaint
+import android.text.TextUtils
+import com.widgetai.app.spec.WidgetLayer
+import com.widgetai.app.spec.WidgetSpec
+
+/** Draws a validated spec into a pixel viewport, centered and without stretching. */
+internal class WidgetRenderer(private val spec: WidgetSpec) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val textLayouts = spec.layers.map { layer ->
+        if (layer is WidgetLayer.Text) {
+            val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+                color = layer.colorArgb
+                textSize = layer.fontSize.toFloat()
+            }
+            StaticLayout.Builder.obtain(layer.text, 0, layer.text.length, textPaint, layer.width)
+                .setIncludePad(false)
+                .setMaxLines(1)
+                .setEllipsize(TextUtils.TruncateAt.END)
+                .build()
+        } else {
+            null
+        }
+    }
+
+    fun draw(canvas: Canvas, width: Float, height: Float) {
+        if (width <= 0f || height <= 0f) return
+
+        val scale = minOf(width / spec.width, height / spec.height)
+        val save = canvas.save()
+        try {
+            canvas.clipRect(0f, 0f, width, height)
+            canvas.translate((width - spec.width * scale) / 2f, (height - spec.height * scale) / 2f)
+            canvas.scale(scale, scale)
+            canvas.clipRect(0f, 0f, spec.width.toFloat(), spec.height.toFloat())
+            canvas.drawColor(spec.backgroundArgb)
+            spec.layers.forEachIndexed { index, layer ->
+                val left = layer.x.toFloat()
+                val top = layer.y.toFloat()
+                val right = left + layer.width
+                val bottom = top + layer.height
+                when (layer) {
+                    is WidgetLayer.Rectangle -> {
+                        paint.color = layer.colorArgb
+                        val radius = minOf(layer.radius.toFloat(), minOf(layer.width, layer.height) / 2f)
+                        canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint)
+                    }
+                    is WidgetLayer.Text -> {
+                        val textSave = canvas.save()
+                        try {
+                            canvas.clipRect(left, top, right, bottom)
+                            canvas.translate(left, top)
+                            checkNotNull(textLayouts[index]).draw(canvas)
+                        } finally {
+                            canvas.restoreToCount(textSave)
+                        }
+                    }
+                }
+            }
+        } finally {
+            canvas.restoreToCount(save)
+        }
+    }
+}

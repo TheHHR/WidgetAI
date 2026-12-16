@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="WidgetAI Phase 1 is a local-first Android preview for editing sample widgets and saving them on your device.">
+  <meta name="theme-color" content="#111219">
+  <title>WidgetAI — Phase 1 Preview</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111219;
+      --panel: #1b1c28;
+      --line: #38394a;
+      --text: #f5f3fd;
+      --muted: #bdbbd0;
+      --accent: #cbbeff;
+      --ink: #20153d;
+      font: 100%/1.6 system-ui, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    a { color: inherit; text-underline-offset: .25em; }
+    a:hover { color: var(--accent); }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    h1, h2, h3, p, figure { margin: 0; }
+    h1, h2 { line-height: 1.06; letter-spacing: -.055em; }
+    h2 { font-size: clamp(2rem, 5vw, 3.25rem); }
+    .wrap { width: min(70rem, calc(100% - 2rem)); margin-inline: auto; }
+    .skip { position: absolute; top: .5rem; left: .5rem; z-index: 1; padding: .5rem 1rem; background: var(--bg); }
+    .skip:not(:focus) { transform: translateY(calc(-100% - 1rem)); }
+    .bar { border-bottom: 1px solid var(--line); }
+    .bar-inner, .footer-inner, .links { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }
+    .bar-inner, .footer-inner { justify-content: space-between; padding-block: .9rem; }
+    .brand { display: inline-flex; align-items: center; gap: .65rem; font-size: 1.1rem; font-weight: 760; }
+    .mark { display: grid; place-items: center; inline-size: 2rem; block-size: 2rem; border-radius: .55rem; background: var(--accent); color: var(--ink); }
+    .links a, .footer-inner a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); }
+    .links a:hover, .footer-inner a:hover { color: var(--accent); }
+    .hero { background: radial-gradient(ellipse at 82% 28%, #24203b, transparent 68%); }
+    .hero-inner { display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: clamp(1.75rem, 5vw, 5rem); padding-block: clamp(3rem, 9vw, 7rem); }
+    .eyebrow { color: var(--accent); font: 700 .75rem/1.5 ui-monospace, monospace; letter-spacing: .13em; text-transform: uppercase; }
+    .badge { display: inline-block; border: 1px solid #64598b; padding: .32rem .65rem; border-radius: 2rem; background: #29213c; }
+    h1 { margin-block: 1rem; font-size: clamp(3rem, 7vw, 5.55rem); }
+    h1 span { color: var(--accent); }
+    .intro { max-width: 39ch; color: var(--muted); font-size: 1.15rem; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; margin-block: 1.75rem .75rem; }
+    .actions a { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; font-weight: 700; }
+    .button { padding: .65rem 1rem; background: var(--accent); color: var(--ink); border-radius: .6rem; text-decoration: none; }
+    .button:hover { color: var(--ink); background: #e2d9ff; }
+    .concept { min-width: 0; border: 1px solid #54496f; border-radius: 1.15rem; background: #15151f; box-shadow: 0 18px 55px #0c0b1580; overflow: hidden; }
+    .concept figcaption { padding: .85rem 1rem; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .8rem; }
+    .concept-body { padding: clamp(1rem, 3vw, 1.75rem); background-image: radial-gradient(#424055 1px, transparent 1px); background-size: 18px 18px; }
+    .concept h2 { margin-block: .3rem 1rem; font-size: 1.75rem; }
+    .steps { display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; }
+    .steps li { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: .75rem; padding: .65rem .85rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--panel); }
+    .steps .current { border-color: #a998e9; background: #28213f; }
+    .step-id { grid-row: span 2; align-self: center; color: var(--accent); font: 700 .8rem ui-monospace, monospace; }
+    .steps strong { font-size: .95rem; }
+    .steps small { color: var(--muted); font-size: .8rem; }
+    .section { padding-block: clamp(2.75rem, 7vw, 5rem); border-top: 1px solid var(--line); }
+    .section h2 { margin-block: .45rem .8rem; }
+    .section p:not(.eyebrow), .card ul { color: var(--muted); }
+    .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+    .card { padding: clamp(1rem, 3vw, 1.65rem); border: 1px solid var(--line); border-radius: .85rem; background: var(--panel); }
+    .card:first-child { border-color: #64598b; }
+    .card h3 { margin-top: .3rem; font-size: 1.3rem; }
+    .card ul { margin: .65rem 0 0; padding-inline-start: 1.2rem; }
+    .card li + li { margin-top: .4rem; }
+    .privacy { max-width: 61ch; }
+    footer { border-top: 1px solid var(--line); font-size: .9rem; color: var(--muted); }
+    @media (max-width: 48rem) { .hero-inner { grid-template-columns: 1fr; } }
+    @media (max-width: 35rem) { .cards { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <div class="wrap bar-inner">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" focusable="false"><path d="M12 1.5 14.8 9.2 22.5 12l-7.7 2.8-2.8 7.7-2.8-7.7L1.5 12l7.7-2.8z"/></svg></span>
+        WidgetAI
+      </div>
+      <nav class="links" aria-label="Main">
+        <a href="#workflow">Workflow</a>
+        <a href="#scope">Preview scope</a>
+        <a href="#privacy">Privacy</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <section class="hero" aria-labelledby="headline">
+      <div class="wrap hero-inner">
+        <div>
+          <p class="eyebrow badge">Phase 1 · Preview</p>
+          <h1 id="headline">A local-first <span>widget studio.</span></h1>
+          <p class="intro">Start with a sample widget, edit its preview, and save it to your library on your Android device.</p>
+          <div class="actions">
+            <a class="button" href="https://github.com/TheHHR/WidgetAI/releases">View GitHub releases <span aria-hidden="true">↗</span></a>
+            <a href="#scope">What’s in Phase 1</a>
+          </div>
+          <p class="intro">Preview downloads are debug APKs for testing, not production releases.</p>
+        </div>
+        <figure id="workflow" class="concept" aria-labelledby="workflow-title concept-label">
+          <figcaption id="concept-label">Workflow illustration · Not a screenshot</figcaption>
+          <div class="concept-body">
+            <p class="eyebrow">Example workflow</p>
+            <h2 id="workflow-title">From sample to saved preview</h2>
+            <ol class="steps" role="list">
+              <li><span class="step-id" aria-hidden="true">01</span><strong>Open a sample</strong><small>Start in the sample editor.</small></li>
+              <li class="current"><span class="step-id" aria-hidden="true">02</span><strong>Make it yours</strong><small>Edit and review the widget preview.</small></li>
+              <li><span class="step-id" aria-hidden="true">03</span><strong>Save it</strong><small>Reopen your preview from the local library.</small></li>
+            </ol>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="section" id="scope" aria-labelledby="scope-title">
+      <div class="wrap">
+        <p class="eyebrow">Preview scope</p>
+        <h2 id="scope-title">Phase 1 and what comes later</h2>
+        <p>Release notes show what’s available in each build.</p>
+        <div class="cards">
+          <article class="card">
+            <p class="eyebrow">Phase 1</p>
+            <h3>Preview focus</h3>
+            <ul>
+              <li>Edit sample widgets and save previews to a local library.</li>
+              <li>Optionally save API settings on your device without contacting a provider.</li>
+            </ul>
+          </article>
+          <article class="card">
+            <p class="eyebrow">Later · Not in this preview</p>
+            <h3>Ideas for future phases</h3>
+            <ul>
+              <li>AI generation through a provider.</li>
+              <li>Adding widgets to your Android home screen.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+    <section class="section" id="privacy" aria-labelledby="privacy-title">
+      <div class="wrap">
+        <div class="privacy">
+          <p class="eyebrow">Local privacy</p>
+          <h2 id="privacy-title">Designed to keep work on your device</h2>
+          <p>Sample editing and saving happen on your device. This page doesn’t run the app, collect inputs, or load tracking scripts. GitHub links take you off this site.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap footer-inner">
+      <p>WidgetAI · Phase 1 Preview</p>
+      <a href="https://github.com/TheHHR/WidgetAI/releases">GitHub releases</a>
+    </div>
+  </footer>
+</body>
+</html>
