@@ -7,8 +7,8 @@ Native Android widget design studio. Describe a static design, preview the gener
 ## Try the alpha
 
 1. Download `WidgetAI-preview-debug.apk` from an alpha release and install it on Android 8.0 or later. GitHub CI signs it with a debug key. The key may change between runs; Android may require removing an older alpha before installing another, which deletes local drafts.
-2. For AI generation, open API settings. Save your provider’s HTTPS base URL (e.g. `https://your-gateway.example/v1`), model ID and credentials. Return to Home, enter the AI studio, and describe a static composition. Try “A deep blue luggage tag with three dots and the words Night Train.” Generate, review the preview, then refine or save. To stay offline, use the sample editor instead.
-3. Swipe left or right on a main page to switch between Home, Library, and Settings. Bottom tab buttons still work.
+2. For AI generation, open API settings. Save your provider’s HTTPS base URL (e.g. `https://your-gateway.example/v1`), model ID and credentials. Return to Library, tap the AI Studio floating button, and describe a static composition. Try “A deep blue luggage tag with three dots and the words Night Train.” Generate, review the preview, then refine or save. To stay offline, use the sample editor instead.
+3. Library is the only main page. Open Settings from its header. No swipe tabs or bottom navigation.
 4. Starting with alpha.2, long-press an empty spot on your home screen, open **Widgets**, find **WidgetAI → Canvas**, and drag it into place. Use **Add to home screen** in Library to pin a saved design on supported launchers. Placed designs are independent snapshots; editing a saved draft does not change an existing widget.
 5. Optionally configure an OpenAI-compatible HTTPS endpoint and run **Test connection**. The test sends credentials, but no widget JSON or design notes. Not every gateway exposes a model-list endpoint.
 

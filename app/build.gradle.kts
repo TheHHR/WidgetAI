@@ -13,8 +13,8 @@ android {
         applicationId = "com.widgetai.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.2.0-alpha.2"
+        versionCode = 5
+        versionName = "0.2.0-alpha.3"
     }
 
     buildFeatures { compose = true }

@@ -180,7 +180,7 @@ internal fun EmptyLibrary(openEditor: () -> Unit) {
         Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             StudioIcon(StudioGlyph.Library, 30)
             Text("No saved widgets yet", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-            Text("Save a sample from the editor to keep a local copy here.", style = MaterialTheme.typography.bodyLarge)
+            Text("Tap AI Studio to create your first widget, or start with an offline sample.", style = MaterialTheme.typography.bodyLarge)
             OutlinedButton(onClick = openEditor) { Text("Open sample editor") }
         }
     }
