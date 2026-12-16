@@ -1,5 +1,6 @@
 package com.widgetai.app.ui
 
+import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +34,7 @@ import com.widgetai.app.data.StudioSettings
 import com.widgetai.app.renderer.WidgetPreview
 import com.widgetai.app.spec.WidgetSpecException
 import com.widgetai.app.spec.WidgetSpecParser
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun GenerationScreen(
@@ -51,6 +53,7 @@ internal fun GenerationScreen(
     val refining = draft.previewJson != null
     val ready = settings.endpoint.isNotBlank() && settings.model.isNotBlank()
     var confirmReset by rememberSaveable { mutableStateOf(false) }
+    var canceled by rememberSaveable(draft.prompt) { mutableStateOf(false) }
 
     StudioPage {
         SectionTitle(if (refining) "Refine your widget" else "Design a widget")
@@ -71,26 +74,35 @@ internal fun GenerationScreen(
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(if (ready) "${settings.providerName.ifBlank { "Provider" }} · ${settings.model}" else "Connect your provider", style = MaterialTheme.typography.titleMedium)
                 if (ready) Text(settings.endpoint, style = MaterialTheme.typography.bodySmall)
-                Text("Your provider receives your prompt and, for edits, the widget JSON including its text. Generation may retry for formatting or validation. Each attempt may cost money, even if you cancel.", style = MaterialTheme.typography.bodyMedium)
+                Text("Your provider receives your prompt and, for edits, the widget JSON including its text. Your provider may charge for the request even if you cancel or it times out.", style = MaterialTheme.typography.bodyMedium)
                 TextButton(onClick = openApi, enabled = !draft.busy) { Text("API settings") }
             }
         }
         if (draft.generating || draft.saving) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            SupportingText(if (draft.generating) "Waiting for provider…" else "Saving to library…", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            if (draft.generating) OutlinedButton(onClick = model::cancel) { Text("Cancel request") }
+            if (draft.generating) {
+                SupportingText("Waiting for provider…", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                GenerationElapsed(settings.timeoutSeconds)
+                OutlinedButton(onClick = { model.cancel(); canceled = true }) { Text("Cancel request") }
+            } else SupportingText("Saving to library…", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         } else {
-            Button(onClick = { model.generate() }, enabled = ready && !draft.busy && draft.prompt.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+            if (canceled) SupportingText("Request canceled. Your draft is unchanged.", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            Button(onClick = { canceled = false; model.generate() }, enabled = ready && !draft.busy && draft.prompt.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
                 Text(if (refining) "Apply changes to preview" else "Generate preview")
             }
             draft.lastRequest?.let { last ->
                 SupportingText("Last request: ${last.prompt}")
-                OutlinedButton(onClick = { model.generate(repeatLast = true) }, enabled = ready && !draft.busy && draft.prompt.isBlank()) {
+                OutlinedButton(onClick = { canceled = false; model.generate(repeatLast = true) }, enabled = ready && !draft.busy && draft.prompt.isBlank()) {
                     Text("Regenerate last preview")
                 }
             }
         }
-        draft.error?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error) }
+        draft.error?.let { message ->
+            Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
+            if (message.contains("timed out", ignoreCase = true)) {
+                TextButton(onClick = openApi) { Text("Review provider and timeout settings") }
+            }
+        }
         if (draft.lastRequest != null) {
             SupportingText("Preview usage: ${draft.usage ?: "Not reported by provider"}")
             SectionTitle("Keep this preview")
@@ -109,7 +121,20 @@ internal fun GenerationScreen(
     if (confirmReset) AlertDialog(
         onDismissRequest = { confirmReset = false }, title = { Text("Reset this draft?") },
         text = { Text("Discard unsaved changes and return to the starting design. Your library will not change.") },
-        confirmButton = { TextButton(onClick = { confirmReset = false; model.reset() }) { Text("Reset") } },
+        confirmButton = { TextButton(onClick = { confirmReset = false; canceled = false; model.reset() }) { Text("Reset") } },
         dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Keep draft") } },
     )
+}
+
+@Composable
+private fun GenerationElapsed(timeoutSeconds: Int) {
+    val started = rememberSaveable { SystemClock.elapsedRealtime() }
+    var seconds by remember { mutableStateOf((SystemClock.elapsedRealtime() - started) / 1000) }
+    LaunchedEffect(started) {
+        while (true) {
+            delay(1000)
+            seconds = (SystemClock.elapsedRealtime() - started) / 1000
+        }
+    }
+    SupportingText("${seconds}s elapsed · ${timeoutSeconds}s per request")
 }

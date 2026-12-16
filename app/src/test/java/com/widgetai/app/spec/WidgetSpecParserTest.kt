@@ -32,6 +32,46 @@ class WidgetSpecParserTest {
     }
 
     @Test
+    fun solidAndGradientShapesRetainBoundsAndFallbackColors() {
+        val oval = RECT.replace("rect", "oval").replace("\"x\":31", "\"x\":29").replace("\"width\":1", "\"width\":3")
+        val layers = WidgetSpecParser.parse(widget(listOf(RECT, oval, withGradient(RECT),
+            withGradient(oval, GRADIENT.replace("horizontal", "vertical"))).joinToString(","))).layers
+        assertEquals(null, (layers[0] as WidgetLayer.Rectangle).gradient)
+        val solidOval = layers[1] as WidgetLayer.Oval
+        assertEquals(null, solidOval.gradient)
+        assertEquals(3, solidOval.width)
+        assertEquals(1, solidOval.height)
+        for ((index, direction) in listOf(2 to GradientDirection.HORIZONTAL, 3 to GradientDirection.VERTICAL)) {
+            val shape = layers[index] as WidgetLayer.Shape
+            assertEquals(0xFF010203.toInt(), shape.colorArgb)
+            val fill = checkNotNull(shape.gradient)
+            assertEquals(0xFF123ABC.toInt(), fill.startArgb)
+            assertEquals(0xFFFEDCBA.toInt(), fill.endArgb)
+            assertEquals(direction, fill.direction)
+        }
+    }
+
+    @Test
+    fun rejectsMalformedOrMisplacedFillsAndOutOfBoundsOvals() {
+        val oval = RECT.replace("rect", "oval")
+        val path = "$.layers[0]"
+        assertInvalid("$path.width", widget(oval.replace("\"width\":1", "\"width\":2")))
+        assertInvalid(path, widget(oval.dropLast(1) + ""","radius":1}"""))
+        assertInvalid(path, widget(withGradient(textLayer("A"))))
+        assertInvalid("$path.color", widget(withGradient(oval.replace(",\"color\":\"#010203\"", ""))))
+        for (value in listOf("null", "[]", GRADIENT.dropLast(1) + ""","angle":5}""")) {
+            assertInvalid("$path.gradient", widget(withGradient(oval, value)))
+        }
+        for ((value, field) in listOf(
+            "{}" to "startColor",
+            GRADIENT.replace("#123aBC", "#123") to "startColor",
+            GRADIENT.replace("\"#fedcba\"", "123") to "endColor",
+            GRADIENT.replace("horizontal", "diagonal") to "direction",
+            GRADIENT.substringBefore(""","direction""") + "}" to "direction",
+        )) assertInvalid("$path.gradient.$field", widget(withGradient(RECT, value)))
+    }
+
+    @Test
     fun rejectsInvalidDrawingInputsWithFieldPaths() {
         assertInvalid("$.version", widget().replace("\"version\":1", "\"version\":2"))
         assertInvalid("$.background", widget().replace("#123abc", "#ff123abc"))
@@ -74,7 +114,11 @@ class WidgetSpecParserTest {
     private fun textLayer(text: String) =
         """{"type":"text","x":0,"y":0,"width":32,"height":16,"color":"#ffffff","text":"$text","fontSize":8}"""
 
+    private fun withGradient(layer: String, value: String = GRADIENT) =
+        layer.dropLast(1) + ""","gradient":$value}"""
+
     private companion object {
+        const val GRADIENT = """{"startColor":"#123aBC","endColor":"#fedcba","direction":"horizontal"}"""
         const val RECT = """{"type":"rect","x":31,"y":15,"width":1,"height":1,"color":"#010203"}"""
     }
 }

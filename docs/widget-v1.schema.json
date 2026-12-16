@@ -19,7 +19,16 @@
             "allOf": [{ "$ref": "#/$defs/layer" }],
             "properties": {
               "type": { "const": "rect" },
-              "radius": { "type": "integer", "minimum": 0, "maximum": 256, "default": 0 }
+              "radius": { "type": "integer", "minimum": 0, "maximum": 256, "default": 0 },
+              "gradient": { "$ref": "#/$defs/gradient" }
+            },
+            "unevaluatedProperties": false
+          },
+          {
+            "allOf": [{ "$ref": "#/$defs/layer" }],
+            "properties": {
+              "type": { "const": "oval" },
+              "gradient": { "$ref": "#/$defs/gradient" }
             },
             "unevaluatedProperties": false
           },
@@ -41,11 +50,22 @@
     "dimension": { "type": "integer", "minimum": 1, "maximum": 512 },
     "coordinate": { "type": "integer", "minimum": 0, "maximum": 511 },
     "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+    "gradient": {
+      "description": "Optional two-color linear fill across the layer bounds. Horizontal runs left to right; vertical runs top to bottom. Omit gradient to draw the required solid color.",
+      "type": "object",
+      "required": ["startColor", "endColor", "direction"],
+      "additionalProperties": false,
+      "properties": {
+        "startColor": { "$ref": "#/$defs/color" },
+        "endColor": { "$ref": "#/$defs/color" },
+        "direction": { "enum": ["horizontal", "vertical"] }
+      }
+    },
     "layer": {
       "type": "object",
       "required": ["type", "x", "y", "width", "height", "color"],
       "properties": {
-        "type": { "enum": ["rect", "text"] },
+        "type": { "enum": ["rect", "oval", "text"] },
         "x": { "$ref": "#/$defs/coordinate" },
         "y": { "$ref": "#/$defs/coordinate" },
         "width": { "$ref": "#/$defs/dimension" },

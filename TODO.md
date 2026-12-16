@@ -11,7 +11,8 @@
 
 - [x] Versioned, bounded V1 JSON validation and native Canvas preview for absolute-positioned text and rectangles.
 - [ ] Expand to a recursive component tree, responsive variants, reusable nodes, stacks, grids, and alignment.
-- [ ] Add gradients, shadows, transparency, typography, asset constraints, and isolated data/action bindings.
+- [x] Ovals and two-color linear fills for shape layers in preview and launcher.
+- [ ] Add radial gradients, shadows, transparency, typography, asset constraints, and isolated data/action bindings.
 - [ ] Golden-image and accessibility tests across aspect ratios and densities.
 
 ## Phase 3 — AI

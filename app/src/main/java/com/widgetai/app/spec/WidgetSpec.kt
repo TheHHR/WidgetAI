@@ -14,6 +14,14 @@ class WidgetSpec internal constructor(
     val layers: List<WidgetLayer> = Collections.unmodifiableList(ArrayList(layers))
 }
 
+enum class GradientDirection { HORIZONTAL, VERTICAL }
+
+class GradientFill internal constructor(
+    val startArgb: Int,
+    val endArgb: Int,
+    val direction: GradientDirection,
+)
+
 sealed class WidgetLayer(
     val x: Int,
     val y: Int,
@@ -21,10 +29,19 @@ sealed class WidgetLayer(
     val height: Int,
     val colorArgb: Int,
 ) {
+    sealed class Shape(
+        x: Int, y: Int, width: Int, height: Int, colorArgb: Int,
+        val gradient: GradientFill?,
+    ) : WidgetLayer(x, y, width, height, colorArgb)
+
     class Rectangle internal constructor(
         x: Int, y: Int, width: Int, height: Int, colorArgb: Int,
-        val radius: Int,
-    ) : WidgetLayer(x, y, width, height, colorArgb)
+        val radius: Int, gradient: GradientFill? = null,
+    ) : Shape(x, y, width, height, colorArgb, gradient)
+
+    class Oval internal constructor(
+        x: Int, y: Int, width: Int, height: Int, colorArgb: Int, gradient: GradientFill?,
+    ) : Shape(x, y, width, height, colorArgb, gradient)
 
     class Text internal constructor(
         x: Int, y: Int, width: Int, height: Int, colorArgb: Int,

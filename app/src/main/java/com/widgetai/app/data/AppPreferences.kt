@@ -80,7 +80,10 @@ class AppPreferences private constructor(context: Context) {
             prefs[ENDPOINT] = url
             prefs[MODEL] = modelId
             if (name != null) prefs[PROVIDER_NAME] = name
-            if (timeout != null) prefs[TIMEOUT] = timeout
+            if (timeout != null) {
+                prefs[TIMEOUT] = timeout
+                prefs.remove(LEGACY_TIMEOUT)
+            }
             if (key != null) prefs[API_KEY] = ProviderSecretCipher.encrypt(url, API_KEY.name, key)
             if (headers != null) {
                 if (headers.isEmpty()) prefs.remove(HEADERS)
@@ -164,7 +167,7 @@ class AppPreferences private constructor(context: Context) {
 
     private fun Preferences.endpoint() = this[ENDPOINT] ?: DEFAULT_API_ENDPOINT
     private fun Preferences.model() = this[MODEL] ?: DEFAULT_API_MODEL
-    private fun Preferences.timeoutSeconds() = this[TIMEOUT] ?: DEFAULT_API_TIMEOUT_SECONDS
+    private fun Preferences.timeoutSeconds() = savedTimeout(this[TIMEOUT], this[LEGACY_TIMEOUT])
 
     companion object {
         private val THEME = booleanPreferencesKey("dark_override")
@@ -172,7 +175,8 @@ class AppPreferences private constructor(context: Context) {
         private val ENDPOINT = stringPreferencesKey("provider_endpoint")
         private val MODEL = stringPreferencesKey("provider_model")
         private val PROVIDER_NAME = stringPreferencesKey("provider_name")
-        private val TIMEOUT = intPreferencesKey("provider_timeout_seconds")
+        private val LEGACY_TIMEOUT = intPreferencesKey("provider_timeout_seconds")
+        private val TIMEOUT = intPreferencesKey("provider_timeout_seconds_v2")
         private val API_KEY = stringPreferencesKey("provider_api_key_enc_v1")
         private val HEADERS = stringPreferencesKey("provider_headers_enc_v1")
 

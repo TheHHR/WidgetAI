@@ -3,8 +3,6 @@ package com.widgetai.app.data
 import com.widgetai.app.spec.WidgetSpecException
 import com.widgetai.app.spec.WidgetSpecParser
 import java.io.IOException
-import java.io.InterruptedIOException
-import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.currentCoroutineContext
@@ -17,13 +15,12 @@ import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.HttpUrl
 import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.Response
 import okio.BufferedSink
 
-/** Optional provider-reported counters for the returned completion, not billing totals across retries. */
+/** Optional provider-reported counters for this completion, not a billing record. */
 data class GenerationUsage(val promptTokens: Long?, val completionTokens: Long?, val totalTokens: Long?)
 
 class GeneratedWidget internal constructor(val specJson: String, val usage: GenerationUsage?) {
@@ -43,14 +40,11 @@ internal object WidgetGeneration {
     private const val MAX_RESPONSE = 128 * 1024L
     private const val MAX_ERROR = 8 * 1024L
     private val mediaType = "application/json; charset=utf-8".toMediaType()
-    internal val client = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
-        .retryOnConnectionFailure(false)
-        .connectTimeout(0, TimeUnit.SECONDS).writeTimeout(0, TimeUnit.SECONDS).readTimeout(0, TimeUnit.SECONDS)
-        .build()
-    private const val SYSTEM = """Return only one complete JSON object, no Markdown. Design static V1 Canvas widgets, never executable code. For edits preserve everything not requested. Root fields: version (1), width and height (integers 1..512), background (#RRGGBB), layers (0..32 objects in drawing order). Each layer requires type (rect or text), integer x,y >=0, positive integer width,height fully inside canvas, and color (#RRGGBB). Rect may add integer radius 0..256. Text must add nonblank single-line text (max 120 characters, no controls) and integer fontSize 8..96. No other fields, links, tools, scripts, or live bindings."""
+    private const val OPERATION = "Widget generation (POST /chat/completions)"
+    private const val SYSTEM = """Return only one complete JSON object, no Markdown. Design static V1 Canvas widgets, never executable code. For edits preserve everything not requested. Root fields: version (1), width and height (integers 1..512), background (#RRGGBB), layers (0..32 objects in drawing order). Each layer requires type (rect, oval or text), integer x,y >=0, positive integer width,height fully inside canvas, and color (#RRGGBB). Rect may add integer radius 0..256. Rect and oval may add gradient with startColor, endColor (both #RRGGBB) and direction (horizontal or vertical). Use a full-canvas rect as the first layer for a gradient background. Text must add nonblank single-line text (max 120 characters, no controls) and integer fontSize 8..96. No other fields, links, tools, scripts, or live bindings."""
 
     suspend fun generate(endpoint: HttpUrl, model: String, key: String?, headers: Map<String, String>, timeout: Int,
-                         prompt: String, existingJson: String?, calls: Call.Factory = client): GeneratedWidget {
+                         prompt: String, existingJson: String?, calls: Call.Factory = providerClient(timeout)): GeneratedWidget {
         if (!endpoint.isHttps) fail("Configure an HTTPS provider first.")
         if (prompt.length > MAX_PROMPT || prompt.isBlank()) fail("Enter a design request of 1–$MAX_PROMPT characters.")
         if (existingJson != null) try {
@@ -90,7 +84,7 @@ internal object WidgetGeneration {
             }).build()
             // Coroutine deadline also bounds time queued on OkHttp's dispatcher.
             val (status, body) = withTimeoutOrNull(timeout * 1000L) { exchange(calls.newCall(request), timeout) }
-                ?: fail("Provider request timed out.")
+                ?: fail(deadlineMessage(OPERATION, timeout))
             if (status !in 200..299) {
                 if (jsonMode && status in listOf(400, 422) && unsupportedMode(body)) {
                     jsonMode = false
@@ -100,6 +94,7 @@ internal object WidgetGeneration {
                     in 300..399 -> "Provider returned a redirect. Enter its final HTTPS base URL."
                     401, 403 -> "Provider rejected access. Check saved credentials."
                     404, 405 -> "Check the base URL, model ID and Chat Completions support."
+                    408, 504 -> "$OPERATION timed out at the provider or gateway (HTTP $status)."
                     429 -> "Provider rate limit or quota reached. Try again later."
                     in 500..599 -> "Provider returned a server error. Try again later."
                     else -> "Provider rejected generation (HTTP $status). Check provider settings."
@@ -156,10 +151,9 @@ internal object WidgetGeneration {
     }
 
     private suspend fun exchange(call: Call, timeout: Int): Pair<Int, String> = suspendCancellableCoroutine { cont ->
-        call.timeout().timeout(timeout.toLong(), TimeUnit.SECONDS)
         cont.invokeOnCancellation { call.cancel() }
         call.enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) = cont.resumeWithException(networkError(e))
+            override fun onFailure(call: Call, e: IOException) = cont.resumeWithException(networkError(e, timeout))
             override fun onResponse(call: Call, response: Response) {
                 try {
                     val result = response.use {
@@ -179,12 +173,11 @@ internal object WidgetGeneration {
                     }
                     cont.resume(result)
                 } catch (e: WidgetGenerationException) { cont.resumeWithException(e) }
-                catch (e: IOException) { cont.resumeWithException(networkError(e)) }
+                catch (e: IOException) { cont.resumeWithException(networkError(e, timeout)) }
             }
         })
     }
 
-    private fun networkError(e: IOException) = WidgetGenerationException(if (e is InterruptedIOException)
-        "Provider request timed out or was interrupted." else "Could not reach the HTTPS provider. Check your connection and settings.")
+    private fun networkError(e: IOException, timeout: Int) = WidgetGenerationException(networkMessage(OPERATION, timeout, e))
     private fun fail(message: String): Nothing = throw WidgetGenerationException(message)
 }

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "width": 320,
+  "height": 160,
+  "background": "#0E0C20",
+  "layers": [
+    {"type":"rect","x":0,"y":0,"width":320,"height":160,"radius":20,"color":"#241C44","gradient":{"startColor":"#241C44","endColor":"#442847","direction":"horizontal"}},
+    {"type":"oval","x":210,"y":24,"width":84,"height":84,"color":"#EB876A","gradient":{"startColor":"#FFE6A4","endColor":"#D86B78","direction":"vertical"}},
+    {"type":"text","x":22,"y":52,"width":170,"height":40,"color":"#FFF4EF","text":"Night orbit","fontSize":28},
+    {"type":"text","x":24,"y":105,"width":160,"height":26,"color":"#E6BDD4","text":"FIELD NOTES  /  07","fontSize":14}
+  ]
+}

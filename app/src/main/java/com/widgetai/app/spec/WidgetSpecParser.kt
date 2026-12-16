@@ -22,7 +22,9 @@ object WidgetSpecParser {
     private val integer = Regex("-?(0|[1-9][0-9]*)")
     private val rgb = Regex("#[0-9A-Fa-f]{6}")
     private val layerFields = setOf("type", "x", "y", "width", "height", "color")
-    private val rectFields = layerFields + "radius"
+    private val ovalFields = layerFields + "gradient"
+    private val rectFields = ovalFields + "radius"
+    private val gradientFields = setOf("startColor", "endColor", "direction")
     private val textFields = layerFields + setOf("text", "fontSize")
     private val rootFields = setOf("version", "width", "height", "background", "layers")
 
@@ -53,35 +55,51 @@ object WidgetSpecParser {
         val type = layer["type"].stringAt("$path.type")
         layer.checkFields(path, when (type) {
             "rect" -> rectFields
+            "oval" -> ovalFields
             "text" -> textFields
-            else -> invalid("$path.type", "expected rect or text")
+            else -> invalid("$path.type", "expected rect, oval or text")
         })
         val x = layer["x"].intAt("$path.x", 0 until canvasWidth)
         val y = layer["y"].intAt("$path.y", 0 until canvasHeight)
         val width = layer["width"].intAt("$path.width", 1..(canvasWidth - x))
         val height = layer["height"].intAt("$path.height", 1..(canvasHeight - y))
         val color = layer["color"].colorAt("$path.color")
-        return if (type == "rect") {
-            val radius = layer["radius"]?.intAt("$path.radius", 0..256) ?: 0
-            WidgetLayer.Rectangle(x, y, width, height, color, radius)
-        } else {
-            val text = layer["text"].stringAt("$path.text")
-            if (text.isBlank() || text.codePointCount(0, text.length) > MAX_TEXT_CODE_POINTS) {
-                invalid("$path.text", "expected 1–$MAX_TEXT_CODE_POINTS characters of non-blank text")
+        if (type != "text") {
+            val gradient = layer["gradient"]?.let { parseGradient(it, "$path.gradient") }
+            return if (type == "oval") WidgetLayer.Oval(x, y, width, height, color, gradient) else {
+                val radius = layer["radius"]?.intAt("$path.radius", 0..256) ?: 0
+                WidgetLayer.Rectangle(x, y, width, height, color, radius, gradient)
             }
-            var offset = 0
-            while (offset < text.length) {
-                val codePoint = text.codePointAt(offset)
-                if (Character.isISOControl(codePoint) || codePoint in 0xD800..0xDFFF ||
-                    codePoint == 0x2028 || codePoint == 0x2029
-                ) {
-                    invalid("$path.text", "expected single-line Unicode text without control characters")
-                }
-                offset += Character.charCount(codePoint)
-            }
-            val fontSize = layer["fontSize"].intAt("$path.fontSize", 8..96)
-            WidgetLayer.Text(x, y, width, height, color, text, fontSize)
         }
+        val text = layer["text"].stringAt("$path.text")
+        if (text.isBlank() || text.codePointCount(0, text.length) > MAX_TEXT_CODE_POINTS) {
+            invalid("$path.text", "expected 1–$MAX_TEXT_CODE_POINTS characters of non-blank text")
+        }
+        var offset = 0
+        while (offset < text.length) {
+            val codePoint = text.codePointAt(offset)
+            if (Character.isISOControl(codePoint) || codePoint in 0xD800..0xDFFF ||
+                codePoint == 0x2028 || codePoint == 0x2029
+            ) {
+                invalid("$path.text", "expected single-line Unicode text without control characters")
+            }
+            offset += Character.charCount(codePoint)
+        }
+        val fontSize = layer["fontSize"].intAt("$path.fontSize", 8..96)
+        return WidgetLayer.Text(x, y, width, height, color, text, fontSize)
+    }
+
+    private fun parseGradient(element: JsonElement, path: String): GradientFill {
+        val gradient = element.objectAt(path)
+        gradient.checkFields(path, gradientFields)
+        val start = gradient["startColor"].colorAt("$path.startColor")
+        val end = gradient["endColor"].colorAt("$path.endColor")
+        val direction = when (gradient["direction"].stringAt("$path.direction")) {
+            "horizontal" -> GradientDirection.HORIZONTAL
+            "vertical" -> GradientDirection.VERTICAL
+            else -> invalid("$path.direction", "expected horizontal or vertical")
+        }
+        return GradientFill(start, end, direction)
     }
 
     // Bound container depth before kotlinx.serialization traverses untrusted input.

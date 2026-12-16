@@ -6,11 +6,11 @@ import android.util.MalformedJsonException
 import java.io.EOFException
 import java.io.IOException
 import java.io.StringReader
-import java.net.SocketTimeoutException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withTimeoutOrNull
 import java.net.URI
 import java.util.Locale
-import java.util.concurrent.TimeUnit
-import javax.net.ssl.SSLException
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
@@ -25,9 +25,6 @@ import retrofit2.http.Url
 
 const val DEFAULT_API_ENDPOINT = ""
 const val DEFAULT_API_MODEL = ""
-const val DEFAULT_API_TIMEOUT_SECONDS = 15
-const val MIN_API_TIMEOUT_SECONDS = 5
-const val MAX_API_TIMEOUT_SECONDS = 60
 
 data class ConnectionTestResult(val success: Boolean, val message: String, val httpStatus: Int? = null)
 
@@ -117,13 +114,10 @@ internal object ProviderConnection {
         suspend fun models(@Url url: HttpUrl, @HeaderMap headers: Map<String, String>): Response<ResponseBody>
     }
 
-    private val client = OkHttpClient.Builder()
-        .followRedirects(false)
-        .followSslRedirects(false)
-        .retryOnConnectionFailure(false)
-        .connectTimeout(0, TimeUnit.SECONDS)
-        .readTimeout(0, TimeUnit.SECONDS)
-        .addInterceptor { chain ->
+    private const val OPERATION = "Model listing (GET /models)"
+
+    private fun api(client: OkHttpClient): Api {
+        val boundedClient = client.newBuilder().addInterceptor { chain ->
             val request = chain.request()
             check(request.url.isHttps)
             val response = chain.proceed(request)
@@ -136,15 +130,10 @@ internal object ProviderConnection {
                 source.readByteArray()
             } ?: ByteArray(0)
             response.newBuilder().body(bytes.toResponseBody()).build()
-        }
-        .build()
-
-    private fun api(timeoutSeconds: Int): Api = Retrofit.Builder()
-        .baseUrl("https://example.invalid/")
-        .callFactory { request ->
-            client.newCall(request).apply { timeout().timeout(timeoutSeconds.toLong(), TimeUnit.SECONDS) }
-        }
-        .build().create(Api::class.java)
+        }.build()
+        return Retrofit.Builder().baseUrl("https://example.invalid/").client(boundedClient)
+            .build().create(Api::class.java)
+    }
 
     // ponytail: read-only /models probe; providers without model listing need a separately opted-in test.
     suspend fun test(
@@ -153,6 +142,7 @@ internal object ProviderConnection {
         key: String?,
         customHeaders: Map<String, String>,
         timeoutSeconds: Int,
+        client: OkHttpClient = providerClient(timeoutSeconds),
     ): ConnectionTestResult {
         return try {
             val url = endpoint.newBuilder().addPathSegment("models").build()
@@ -161,7 +151,8 @@ internal object ProviderConnection {
                 put("Accept", "application/json")
                 if (key != null) put("Authorization", "Bearer $key")
             }
-            val response = api(timeoutSeconds).models(url, headers)
+            val response = withTimeoutOrNull(timeoutSeconds * 1000L) { api(client).models(url, headers) }
+                ?: return failure(deadlineMessage(OPERATION, timeoutSeconds))
             val status = response.code()
             if (!response.isSuccessful) {
                 response.errorBody()?.close()
@@ -170,6 +161,7 @@ internal object ProviderConnection {
                         in 300..399 -> "Provider returned a redirect. Enter its final HTTPS base URL."
                         401, 403 -> "Provider rejected access. Check the API key and custom headers."
                         404, 405, 501 -> "Provider does not expose GET /models at this base URL."
+                        408, 504 -> "$OPERATION timed out at the provider or gateway (HTTP $status)."
                         429 -> "Provider rate limit or quota reached. Try again later."
                         in 500..599 -> "Provider returned a server error. Try again later."
                         else -> "Provider rejected the connection test (HTTP $status)."
@@ -185,14 +177,9 @@ internal object ProviderConnection {
             }
         } catch (e: ModelListTooLarge) {
             failure("Provider model list is too large to test.", e.status)
-        } catch (_: SSLException) {
-            failure("Could not establish a trusted HTTPS connection to the provider.")
-        } catch (_: SocketTimeoutException) {
-            failure("Provider connection timed out.")
-        } catch (_: java.io.InterruptedIOException) {
-            failure("Provider connection timed out or was interrupted.")
-        } catch (_: IOException) {
-            failure("Could not reach the provider. Check the base URL and your network.")
+        } catch (e: IOException) {
+            currentCoroutineContext().ensureActive()
+            failure(networkMessage(OPERATION, timeoutSeconds, e))
         } catch (_: SecurityException) {
             failure("Network access is unavailable to this app.")
         }

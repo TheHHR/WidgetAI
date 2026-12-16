@@ -29,7 +29,7 @@ class WidgetGenerationTest {
     // Application interceptor answers every call before DNS/TLS. No mock server, network or Android dependencies.
     private class Script(vararg script: Pair<Int, String>) {
         val requests = mutableListOf<Request>()
-        val client = WidgetGeneration.client.newBuilder().addInterceptor { chain ->
+        val client = providerClient(5).newBuilder().addInterceptor { chain ->
             val request = chain.request()
             requests.add(request)
             val next = script.getOrNull(requests.lastIndex) ?: throw IOException("unexpected extra request")
@@ -90,7 +90,7 @@ class WidgetGenerationTest {
     }
 
     @Test fun safeErrorsDoNotRetryRedirectsAuthOrUnrelatedBadRequests() {
-        for (status in listOf(302, 401, 429, 503, 400)) {
+        for (status in listOf(302, 401, 408, 429, 503, 504, 400)) {
             val script = Script(status to """{"error":{"message":"$secret"}}""")
             val e = assertThrows(WidgetGenerationException::class.java) { generate(script) }
             assertFalse(e.message!!.contains(secret))
@@ -119,8 +119,8 @@ class WidgetGenerationTest {
     @Test fun cancellationCancelsOutstandingCall() = runBlocking {
         lateinit var pending: Call
         val calls = Call.Factory { request ->
-            object : Call by WidgetGeneration.client.newCall(request) {
-                override fun clone(): Call = WidgetGeneration.client.newCall(request)
+            object : Call by providerClient(5).newCall(request) {
+                override fun clone(): Call = providerClient(5).newCall(request)
                 override fun enqueue(responseCallback: Callback) { pending = this }
             }
         }
