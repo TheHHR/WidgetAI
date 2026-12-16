@@ -1,6 +1,6 @@
 pluginManagement {
     repositories {
-        google()
+        google { content { excludeGroupByRegex("com\\.google\\.devtools\\.ksp(\\..*)?") } }
         mavenCentral()
         gradlePluginPortal()
     }

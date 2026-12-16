@@ -19,7 +19,7 @@ Open the repository root in Android Studio with JDK 17 and Android SDK 36 for co
 - `ui`: Compose Material 3 Expressive screens, navigation, and editor.
 - Application-owned dependency container and lifecycle-scoped ViewModel: state and actions; UI does not manage storage or networking directly.
 - `data`: Room widget drafts, Preferences DataStore, Android Keystore credential protection, Retrofit connection testing.
-- `spec` and renderer: typed versioned definitions, bounded validation, native Canvas drawing. V1 status is documented in [TODO.md](TODO.md).
+- `spec` and renderer: typed versioned definitions, bounded validation, native Canvas drawing. See the [V1 JSON schema](docs/widget-v1.schema.json) and [roadmap](TODO.md). The runtime parser also enforces canvas bounds, nesting and input limits.
 
 ## Privacy and current limits
 

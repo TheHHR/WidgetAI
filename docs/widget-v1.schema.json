@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WidgetAI Canvas Specification V1",
+  "description": "In-app preview only. Runtime validation additionally checks layer bounds against canvas dimensions and rejects blank text and control characters.",
+  "type": "object",
+  "required": ["version", "width", "height", "background", "layers"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "width": { "$ref": "#/$defs/dimension" },
+    "height": { "$ref": "#/$defs/dimension" },
+    "background": { "$ref": "#/$defs/color" },
+    "layers": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "oneOf": [
+          {
+            "allOf": [{ "$ref": "#/$defs/layer" }],
+            "properties": {
+              "type": { "const": "rect" },
+              "radius": { "type": "integer", "minimum": 0, "maximum": 256, "default": 0 }
+            },
+            "unevaluatedProperties": false
+          },
+          {
+            "allOf": [{ "$ref": "#/$defs/layer" }],
+            "required": ["text", "fontSize"],
+            "properties": {
+              "type": { "const": "text" },
+              "text": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "fontSize": { "type": "integer", "minimum": 8, "maximum": 96 }
+            },
+            "unevaluatedProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "dimension": { "type": "integer", "minimum": 1, "maximum": 512 },
+    "coordinate": { "type": "integer", "minimum": 0, "maximum": 511 },
+    "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+    "layer": {
+      "type": "object",
+      "required": ["type", "x", "y", "width", "height", "color"],
+      "properties": {
+        "type": { "enum": ["rect", "text"] },
+        "x": { "$ref": "#/$defs/coordinate" },
+        "y": { "$ref": "#/$defs/coordinate" },
+        "width": { "$ref": "#/$defs/dimension" },
+        "height": { "$ref": "#/$defs/dimension" },
+        "color": { "$ref": "#/$defs/color" }
+      }
+    }
+  }
+}

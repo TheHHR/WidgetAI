@@ -31,7 +31,7 @@ jobs:
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" 'platforms;android-36'
           fi
       - name: Run unit tests, lint, and assemble debug
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+        run: ./gradlew --no-daemon --info :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
       - name: Name debug APK for distribution
         run: cp app/build/outputs/apk/debug/app-debug.apk WidgetAI-preview-debug.apk
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
