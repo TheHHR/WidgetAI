@@ -107,16 +107,19 @@ internal fun updateCanvasWidget(
 fun refreshMediaWidgets(context: Context) {
     val manager = AppWidgetManager.getInstance(context) ?: return
     val prefs = context.canvasWidgetPrefs()
-    val ids = manager.getAppWidgetIds(ComponentName(context, MediaControlsWidgetProvider::class.java)).toMutableList()
-    manager.getAppWidgetIds(canvasWidgetComponent(context)).filterTo(ids) { id ->
-        prefs.getString(id.toString(), null)?.let(::parseCanvasSpec)?.feature == WidgetFeature.MEDIA
-    }
+    val ids = activeMediaIds(
+        manager.getAppWidgetIds(ComponentName(context, MediaControlsWidgetProvider::class.java)),
+        manager.getAppWidgetIds(canvasWidgetComponent(context)),
+    ) { prefs.getString(it.toString(), null) }
     if (ids.isEmpty()) return
     val changes = RemoteViews(context.packageName, R.layout.canvas_widget_media).apply {
         bindTrack(context, NowPlaying.current(context))
     }
     manager.partiallyUpdateAppWidget(ids.toIntArray(), changes)
 }
+
+internal fun activeMediaIds(dedicated: IntArray, canvas: IntArray, snapshot: (Int) -> String?): List<Int> =
+    canvas.filterTo(dedicated.toMutableList()) { snapshot(it)?.let(::parseCanvasSpec)?.feature == WidgetFeature.MEDIA }
 
 private fun RemoteViews.bindTrack(context: Context, track: Track?) {
     val art = track?.art
