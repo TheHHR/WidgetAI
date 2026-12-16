@@ -109,6 +109,7 @@ internal object ProviderValidation {
 
 internal object ProviderConnection {
     private const val MAX_RESPONSE_BYTES = 1024L * 1024L
+    private class ModelListTooLarge(val status: Int) : IOException()
 
     private interface Api {
         @Streaming
@@ -126,11 +127,15 @@ internal object ProviderConnection {
             val request = chain.request()
             check(request.url.isHttps)
             val response = chain.proceed(request)
-            // Retrofit buffers error bodies even with @Streaming. Never buffer or surface these bodies.
-            if (response.isSuccessful) response else {
-                response.close()
-                response.newBuilder().body(ByteArray(0).toResponseBody()).build()
-            }
+            // Read on OkHttp's dispatcher while cancellation still cancels the call.
+            val bytes = response.body?.use { body ->
+                // Retrofit buffers error bodies itself, even with @Streaming. Give it none.
+                if (!response.isSuccessful) return@use ByteArray(0)
+                val source = body.source()
+                if (source.request(MAX_RESPONSE_BYTES + 1)) throw ModelListTooLarge(response.code)
+                source.readByteArray()
+            } ?: ByteArray(0)
+            response.newBuilder().body(bytes.toResponseBody()).build()
         }
         .build()
 
@@ -172,19 +177,14 @@ internal object ProviderConnection {
                     status,
                 )
             } else {
-                response.body()?.use { body ->
-                    val source = body.source()
-                    if (source.request(MAX_RESPONSE_BYTES + 1)) {
-                        failure("Provider model list is too large to test.", status)
-                    } else {
-                        when (listsModel(source.readUtf8(), model)) {
-                            true -> ConnectionTestResult(true, "Connected. Provider lists the configured model.", status)
-                            false -> failure("Connected, but the provider did not list the configured model.", status)
-                            null -> failure("Provider did not return a valid model list.", status)
-                        }
-                    }
-                } ?: failure("Provider did not return a model list.", status)
+                when (response.body()?.use { listsModel(it.source().readUtf8(), model) }) {
+                    true -> ConnectionTestResult(true, "Connected. Provider lists the configured model.", status)
+                    false -> failure("Connected, but the provider did not list the configured model.", status)
+                    null -> failure("Provider did not return a valid model list.", status)
+                }
             }
+        } catch (e: ModelListTooLarge) {
+            failure("Provider model list is too large to test.", e.status)
         } catch (_: SSLException) {
             failure("Could not establish a trusted HTTPS connection to the provider.")
         } catch (_: SocketTimeoutException) {

@@ -32,6 +32,11 @@ jobs:
           fi
       - name: Run unit tests, lint, and assemble debug
         run: ./gradlew --no-daemon --info :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: WidgetAI-room-schema
+          path: app/schemas/
+          if-no-files-found: error
       - name: Name debug APK for distribution
         run: cp app/build/outputs/apk/debug/app-debug.apk WidgetAI-preview-debug.apk
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
