@@ -1,6 +1,6 @@
 # WidgetAI
 
-Native Android widget design studio. Describe → Generate → Preview → Customize → Add to Home Screen is the product goal. This alpha covers Phase 1 and the first part of Phase 2, not AI generation or launcher widgets.
+Native Android widget design studio. Describe → Generate → Preview → Customize → Add to Home Screen is the product goal. This alpha covers the local editor, Canvas renderer, and a first launcher widget. AI generation is not available yet.
 
 [Project site](https://thehhr.github.io/WidgetAI/) · [APK releases](https://github.com/TheHHR/WidgetAI/releases) · [GitHub Actions](https://github.com/TheHHR/WidgetAI/actions)
 
@@ -8,7 +8,9 @@ Native Android widget design studio. Describe → Generate → Preview → Custo
 
 1. Download `WidgetAI-preview-debug.apk` from an alpha release and install it on Android 8.0 or later. GitHub CI signs it with a debug key. The key may change between runs; Android may require removing an older alpha before installing another, which deletes local drafts.
 2. Open the sample editor, change its name or JSON, refresh the preview, and save. Use Library to reopen, duplicate, or delete it.
-3. Optionally configure an OpenAI-compatible HTTPS endpoint and run **Test connection**. The test sends credentials, but no widget JSON or design notes. Not every gateway exposes a model-list endpoint.
+3. Swipe left or right on a main page to switch between Home, Library, and Settings. Bottom tab buttons still work.
+4. Starting with alpha.2, long-press an empty spot on your home screen, open **Widgets**, find **WidgetAI → Canvas**, and drag it into place. Use **Add to home screen** in Library to pin a saved design on supported launchers. Placed designs are independent snapshots; editing a saved draft does not change an existing widget.
+5. Optionally configure an OpenAI-compatible HTTPS endpoint and run **Test connection**. The test sends credentials, but no widget JSON or design notes. Not every gateway exposes a model-list endpoint.
 
 ## Source and CI
 
@@ -25,4 +27,4 @@ Open the repository root in Android Studio with JDK 17 and Android SDK 36 for co
 
 No accounts or analytics. Drafts and preferences stay on this device. Provider secrets are encrypted locally; app backup is disabled. The connection test is opt-in and contacts only the configured endpoint. Do not put secrets in notes, widget JSON, model IDs, or endpoint paths. No AI text is executed as code.
 
-V1 is an in-app preview of layered rectangles and single-line text. There are no launcher installs, live data, AI generation, remote assets, or import/export yet. Live widgets need launcher-specific sizing and update testing; background jobs cannot guarantee exact-minute refreshes, and a Canvas bitmap alone supplies no interactive regions or accessibility nodes to a launcher.
+V1 renders layered rectangles and single-line text. The launcher widget is static; there are no live data sources, AI generation, remote assets, or import/export yet. Live widgets need launcher-specific sizing and update testing; background jobs cannot guarantee exact-minute refreshes, and a Canvas bitmap alone supplies no interactive regions or accessibility nodes to a launcher.

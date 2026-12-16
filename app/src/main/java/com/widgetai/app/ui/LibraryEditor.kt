@@ -37,6 +37,7 @@ internal fun <T> LibraryScreen(
     openNew: () -> Unit,
     edit: (T) -> Unit,
     duplicate: (T) -> Unit,
+    pin: (T) -> Unit,
     delete: (T) -> Unit,
 ) {
     var deleting by remember { mutableStateOf<T?>(null) }
@@ -52,6 +53,7 @@ internal fun <T> LibraryScreen(
                             Text(name(widget), style = MaterialTheme.typography.titleMedium)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { edit(widget) }, enabled = !busy) { Text("Edit") }
+                                TextButton(onClick = { pin(widget) }, enabled = !busy) { Text("Add to home screen") }
                                 TextButton(onClick = { duplicate(widget) }, enabled = !busy) { Text("Duplicate") }
                                 TextButton(onClick = { deleting = widget }, enabled = !busy) {
                                     Text("Delete", color = MaterialTheme.colorScheme.error)

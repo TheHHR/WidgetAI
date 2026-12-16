@@ -2,10 +2,14 @@ package com.widgetai.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
@@ -19,18 +23,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.widgetai.app.launcher.requestPinCanvasWidget
 import com.widgetai.app.renderer.WidgetPreview
 import com.widgetai.app.spec.SAMPLE_WIDGET_JSON
 import com.widgetai.app.ui.ApiScreen
@@ -43,43 +48,49 @@ import com.widgetai.app.ui.StudioIcon
 import com.widgetai.app.ui.StudioPage
 import com.widgetai.app.ui.SupportingText
 import com.widgetai.app.ui.WidgetTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { WidgetStudio(viewModel()) }
+        setContent { WidgetStudio(viewModel()) { requestPinCanvasWidget(this, it) } }
     }
 }
 
-private enum class Tab(val route: String, val title: String, val icon: StudioGlyph) {
-    Home("home", "Home", StudioGlyph.Home),
-    Library("library", "Library", StudioGlyph.Library),
-    Settings("settings", "Settings", StudioGlyph.Settings),
+private enum class Tab(val title: String, val icon: StudioGlyph) {
+    Home("Home", StudioGlyph.Home),
+    Library("Library", StudioGlyph.Library),
+    Settings("Settings", StudioGlyph.Settings),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun WidgetStudio(model: StudioViewModel) {
+private fun WidgetStudio(model: StudioViewModel, requestPin: (String) -> Boolean) {
     val preferences by model.preferences.collectAsStateWithLifecycle()
     val widgets by model.widgets.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
     val nav = rememberNavController()
     val current by nav.currentBackStackEntryAsState()
     val route = current?.destination?.route
-    val tab = Tab.entries.firstOrNull { it.route == route }
+    val pager = rememberPagerState { Tab.entries.size }
+    val scope = rememberCoroutineScope()
+    val tab = Tab.entries[pager.currentPage].takeIf { route == "studio" || route == null }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(model) { model.messages.collect { snackbar.showSnackbar(it) } }
 
-    fun openEditor() { nav.navigate("editor/0") { launchSingleTop = true } }
-    fun openApi() { nav.navigate("api") { launchSingleTop = true } }
-    fun openTab(tab: Tab) {
-        nav.navigate(tab.route) {
-            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-            launchSingleTop = true
-            restoreState = true
+    fun pin(json: String) {
+        val message = if (requestPin(json)) "Confirm placement in your launcher."
+        else "Pinning unavailable. Add the Canvas sample from your home-screen widget picker."
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(message)
         }
     }
+    fun openEditor() { nav.navigate("editor/0") { launchSingleTop = true } }
+    fun openApi() { nav.navigate("api") { launchSingleTop = true } }
+    fun openTab(tab: Tab) { scope.launch { pager.animateScrollToPage(tab.ordinal) } }
+    BackHandler(enabled = route == "studio" && pager.currentPage != Tab.Home.ordinal) { openTab(Tab.Home) }
 
     WidgetTheme(preferences.darkOverride, preferences.dynamicColor) {
         Scaffold(
@@ -88,8 +99,7 @@ private fun WidgetStudio(model: StudioViewModel) {
                     title = { Text(when (route) {
                         "editor/{id}" -> "Widget editor"
                         "api" -> "API settings"
-                        "home", null -> "WidgetAI"
-                        else -> tab?.title ?: "WidgetAI"
+                        else -> if (tab == Tab.Home) "WidgetAI" else tab?.title ?: "WidgetAI"
                     }) },
                     navigationIcon = {
                         if (tab == null && route != null) {
@@ -115,22 +125,23 @@ private fun WidgetStudio(model: StudioViewModel) {
             snackbarHost = { SnackbarHost(snackbar) },
         ) { padding ->
             Box(Modifier.padding(padding)) {
-                NavHost(navController = nav, startDestination = Tab.Home.route) {
-                    composable(Tab.Home.route) {
-                        HomeScreen(
-                            keyStatus = if (preferences.keyConfigured) "API key saved on this device" else "Connect a provider when ready",
-                            openEditor = ::openEditor,
-                            openLibrary = { openTab(Tab.Library) },
-                            openApi = ::openApi,
-                        )
-                    }
-                    composable(Tab.Library.route) {
-                        LibraryScreen(widgets, busy, { it.title }, ::openEditor,
-                            { nav.navigate("editor/${it.id}") { launchSingleTop = true } },
-                            { model.duplicate(it.id) }, { model.delete(it.id) })
-                    }
-                    composable(Tab.Settings.route) {
-                        GeneralScreen(preferences.darkOverride, preferences.dynamicColor, busy, model::setTheme, model::setDynamic, ::openApi)
+                NavHost(navController = nav, startDestination = "studio") {
+                    composable("studio") {
+                        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
+                            when (Tab.entries[page]) {
+                                Tab.Home -> HomeScreen(
+                                    keyStatus = if (preferences.keyConfigured) "API key saved on this device" else "Connect a provider when ready",
+                                    openEditor = ::openEditor,
+                                    openLibrary = { openTab(Tab.Library) },
+                                    openApi = ::openApi,
+                                    pinSample = { pin(SAMPLE_WIDGET_JSON) },
+                                )
+                                Tab.Library -> LibraryScreen(widgets, busy, { it.title }, ::openEditor,
+                                    { nav.navigate("editor/${it.id}") { launchSingleTop = true } },
+                                    { model.duplicate(it.id) }, { pin(it.specJson) }, { model.delete(it.id) })
+                                Tab.Settings -> GeneralScreen(preferences.darkOverride, preferences.dynamicColor, busy, model::setTheme, model::setDynamic, ::openApi)
+                            }
+                        }
                     }
                     composable("api") {
                         ApiScreen(preferences, busy, model::saveApi, model::clearKey, model::clearHeaders, model::testConnection)

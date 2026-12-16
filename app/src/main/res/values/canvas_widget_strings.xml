@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="canvas_widget_name">Canvas</string>
+    <string name="canvas_widget_description">Add the Canvas sample. Pin saved drafts from WidgetAI.</string>
+    <string name="canvas_widget_sample_description">Hello, widgets. Made from a widget spec.</string>
+</resources>

@@ -62,4 +62,5 @@ jobs:
           gh release create "$TAG" 'WidgetAI-preview-debug.apk' \
             --verify-tag --prerelease \
             --title "WidgetAI $TAG — Preview (debug APK)" \
-            --notes 'Testing only: this APK is a debug build signed with a debug key. It is not a production release. Preview builds may have different debug signatures, so upgrading may require uninstalling the previous build (which deletes its local data).'
+            --generate-notes \
+             --notes 'Testing only: this APK is a debug build signed with a debug key. It is not a production release. Preview builds may have different debug signatures, so upgrading may require uninstalling the previous build (which deletes its local data).'

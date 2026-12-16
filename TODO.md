@@ -22,7 +22,8 @@
 
 ## Phase 4 — Launcher widgets
 
-- [ ] `AppWidgetProvider`, `RemoteViews`, configure flow, pinning support checks, and per-instance persistence.
+- [x] Initial `AppWidgetProvider` and `RemoteViews` Canvas rendering from the Android widget picker.
+- [ ] Verify launcher picker, placement, resizing, and multi-instance behavior on real devices.
 - [ ] Render bounded bitmap for complex visuals, use native controls and allowlisted `PendingIntent` targets for interactions.
 - [ ] Resize, remove, edit, update, and test multiple instances on API 26+ and different launchers.
 

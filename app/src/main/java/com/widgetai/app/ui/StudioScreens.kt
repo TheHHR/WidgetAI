@@ -71,6 +71,7 @@ internal fun HomeScreen(
     openEditor: () -> Unit,
     openLibrary: () -> Unit,
     openApi: () -> Unit,
+    pinSample: () -> Unit,
 ) = StudioPage {
     Surface(
         color = MaterialTheme.colorScheme.primaryContainer,
@@ -91,7 +92,10 @@ internal fun HomeScreen(
     SectionTitle("Your workspace")
     StudioLink("Library", "Open previews saved on this device", StudioGlyph.Library, openLibrary)
     StudioLink("API settings", keyStatus, StudioGlyph.Key, openApi)
-    SupportingText("Sample previews and local saving are available now. AI generation and adding widgets to your home screen aren’t available yet.")
+    SectionTitle("Add to your home screen")
+    OutlinedButton(onClick = pinSample) { Text("Add sample to home screen") }
+    SupportingText("Long-press an empty spot on your home screen, open Widgets, then find WidgetAI and drag it into place. Launcher menus vary by device.")
+    SupportingText("AI generation isn’t available yet.")
 }
 
 @Composable
