@@ -78,6 +78,8 @@ class AppPreferences private constructor(context: Context) {
             }
             prefs[ENDPOINT] = url
             prefs[MODEL] = modelId
+            if (name != null) prefs[PROVIDER_NAME] = name
+            if (timeout != null) prefs[TIMEOUT] = timeout
             if (key != null) prefs[API_KEY] = ProviderSecretCipher.encrypt(url, API_KEY.name, key)
             if (headers != null) {
                 if (headers.isEmpty()) prefs.remove(HEADERS)
@@ -109,6 +111,8 @@ class AppPreferences private constructor(context: Context) {
             val savedEndpoint = prefs.endpoint()
             val url = ProviderValidation.endpoint(endpoint ?: savedEndpoint)
             val modelId = ProviderValidation.model(model ?: prefs.model())
+            providerName?.let(ProviderValidation::providerName)
+            val timeout = ProviderValidation.timeout(timeoutSeconds ?: prefs.timeoutSeconds())
             val sameEndpoint = url.toString() == savedEndpoint
             val key = newKey?.let(ProviderValidation::key)
                 ?: if (sameEndpoint) prefs[API_KEY]?.let {
@@ -119,12 +123,12 @@ class AppPreferences private constructor(context: Context) {
                     val json = ProviderSecretCipher.decrypt(savedEndpoint, HEADERS.name, it)
                     ProviderValidation.headers(Json.decodeFromString<Map<String, String>>(json))
                 }.orEmpty() else emptyMap()
-            ProviderConnection.test(url, modelId, key, headers)
+            ProviderConnection.test(url, modelId, key, headers, timeout)
         } catch (e: SecretStorageException) {
             ConnectionTestResult(false, e.message ?: "Saved provider credentials are unavailable.")
         } catch (_: SerializationException) {
             ConnectionTestResult(false, "Saved custom headers are unavailable. Replace or remove them and try again.")
-        } catch (e: IllegalArgumentException) {
+        } catch (e: ProviderValidationException) {
             ConnectionTestResult(false, e.message ?: "Check provider settings.")
         } catch (_: IOException) {
             ConnectionTestResult(false, "Could not read provider settings on this device.")
@@ -133,12 +137,15 @@ class AppPreferences private constructor(context: Context) {
 
     private fun Preferences.endpoint() = this[ENDPOINT] ?: DEFAULT_API_ENDPOINT
     private fun Preferences.model() = this[MODEL] ?: DEFAULT_API_MODEL
+    private fun Preferences.timeoutSeconds() = this[TIMEOUT] ?: DEFAULT_API_TIMEOUT_SECONDS
 
     companion object {
         private val THEME = booleanPreferencesKey("dark_override")
         private val DYNAMIC = booleanPreferencesKey("dynamic_color")
         private val ENDPOINT = stringPreferencesKey("provider_endpoint")
         private val MODEL = stringPreferencesKey("provider_model")
+        private val PROVIDER_NAME = stringPreferencesKey("provider_name")
+        private val TIMEOUT = intPreferencesKey("provider_timeout_seconds")
         private val API_KEY = stringPreferencesKey("provider_api_key_enc_v1")
         private val HEADERS = stringPreferencesKey("provider_headers_enc_v1")
 

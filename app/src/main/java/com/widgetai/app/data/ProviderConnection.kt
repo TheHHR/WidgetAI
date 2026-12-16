@@ -31,7 +31,13 @@ const val MAX_API_TIMEOUT_SECONDS = 60
 
 data class ConnectionTestResult(val success: Boolean, val message: String, val httpStatus: Int? = null)
 
+internal class ProviderValidationException(message: String) : IllegalArgumentException(message)
+
 internal object ProviderValidation {
+    private inline fun requireValid(condition: Boolean, message: () -> String) {
+        if (!condition) throw ProviderValidationException(message())
+    }
+
     private val headerName = Regex("[A-Za-z0-9!#$%&'*+.^_`|~-]{1,64}")
     private val reserved = setOf(
         "accept", "accept-encoding", "authorization", "connection", "content-encoding", "content-length",
@@ -46,7 +52,9 @@ internal object ProviderValidation {
             !uri.rawAuthority.isNullOrEmpty() && '@' !in uri.rawAuthority &&
             uri.rawQuery == null && uri.rawFragment == null
         ) text.toHttpUrlOrNull() else null
-        require(url != null && url.isHttps) { "Enter an HTTPS base URL without credentials, query, or fragment." }
+        if (url == null || !url.isHttps) {
+            throw ProviderValidationException("Enter an HTTPS base URL without credentials, query, or fragment.")
+        }
         val path = url.encodedPath.trimEnd('/')
         return if (path.isEmpty()) url.newBuilder().encodedPath("/").build()
         else url.newBuilder().encodedPath(path).build()
@@ -54,7 +62,7 @@ internal object ProviderValidation {
 
     fun model(value: String): String {
         val model = value.trim()
-        require(model.length in 1..200 && model.none { it.isWhitespace() || Character.isISOControl(it) }) {
+        requireValid(model.length in 1..200 && model.none { it.isWhitespace() || Character.isISOControl(it) }) {
             "Enter a model ID of 1–200 characters without spaces or control characters."
         }
         return model
@@ -62,14 +70,14 @@ internal object ProviderValidation {
 
     fun providerName(value: String): String {
         val name = value.trim()
-        require(name.length <= 80 && name.none { Character.isISOControl(it) || it == '\u2028' || it == '\u2029' }) {
+        requireValid(name.length <= 80 && name.none { Character.isISOControl(it) || it == '\u2028' || it == '\u2029' }) {
             "Enter a single-line provider name of at most 80 characters."
         }
         return name
     }
 
     fun timeout(seconds: Int): Int {
-        require(seconds in MIN_API_TIMEOUT_SECONDS..MAX_API_TIMEOUT_SECONDS) {
+        requireValid(seconds in MIN_API_TIMEOUT_SECONDS..MAX_API_TIMEOUT_SECONDS) {
             "Enter a timeout between $MIN_API_TIMEOUT_SECONDS and $MAX_API_TIMEOUT_SECONDS seconds."
         }
         return seconds
@@ -77,20 +85,20 @@ internal object ProviderValidation {
 
     fun key(value: String): String {
         val key = value.trim()
-        require(key.length in 1..4096 && key.all { it in '!'..'~' }) { "Enter a valid API key without spaces or control characters." }
+        requireValid(key.length in 1..4096 && key.all { it in '!'..'~' }) { "Enter a valid API key without spaces or control characters." }
         return key
     }
 
     fun headers(values: Map<String, String>): Map<String, String> {
-        require(values.size <= 8) { "Use at most 8 custom headers." }
+        requireValid(values.size <= 8) { "Use at most 8 custom headers." }
         val seen = mutableSetOf<String>()
         return buildMap {
             for ((name, value) in values) {
                 val lower = name.lowercase(Locale.ROOT)
-                require(headerName.matches(name) && lower !in reserved && !lower.startsWith("proxy-") &&
+                requireValid(headerName.matches(name) && lower !in reserved && !lower.startsWith("proxy-") &&
                     !lower.startsWith("sec-") && seen.add(lower)
                 ) { "Custom header names must be valid, unique, and not reserved." }
-                require(value.length in 1..2048 && value.all { it in ' '..'~' } && value == value.trim()) {
+                requireValid(value.length in 1..2048 && value.all { it in ' '..'~' } && value == value.trim()) {
                     "Custom header values must be 1–2048 printable ASCII characters without surrounding spaces."
                 }
                 put(name, value)
@@ -190,8 +198,20 @@ internal object ProviderConnection {
         }
     }
 
-    private fun listsModel(json: String, model: String): Boolean? = try {
-        JsonReader(StringReader(json)).use { reader ->
+    private fun listsModel(json: String, model: String): Boolean? {
+        return try {
+            readModelList(json, model)
+        } catch (_: MalformedJsonException) {
+            null
+        } catch (_: EOFException) {
+            null
+        } catch (_: IllegalStateException) {
+            null
+        }
+    }
+
+    private fun readModelList(json: String, model: String): Boolean? {
+        return JsonReader(StringReader(json)).use { reader ->
             var seenData = false
             var found = false
             reader.beginObject()
@@ -221,12 +241,6 @@ internal object ProviderConnection {
             reader.endObject()
             if (seenData && reader.peek() == JsonToken.END_DOCUMENT) found else null
         }
-    } catch (_: MalformedJsonException) {
-        null
-    } catch (_: EOFException) {
-        null
-    } catch (_: IllegalStateException) {
-        null
     }
 
     private fun failure(message: String, status: Int? = null) = ConnectionTestResult(false, message, status)
