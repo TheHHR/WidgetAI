@@ -1,6 +1,6 @@
 package com.widgetai.app.data
 
-import com.widgetai.app.spec.SAMPLE_WIDGET_JSON
+import com.widgetai.app.runtime.CheckReport
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -30,7 +30,7 @@ class ProviderTimeoutTest {
         ProviderConnection.test(endpoint, "m", null, emptyMap(), seconds, client)
 
     private suspend fun generate(seconds: Int, client: OkHttpClient) =
-        WidgetGeneration.generate(endpoint, "m", null, emptyMap(), seconds, "test", null, client)
+        WidgetGeneration.generate(WidgetGeneration.Provider(endpoint, "m", null, emptyMap(), seconds, client), "guide", "test", null, { CheckReport(emptyList(), emptyList()) })
 
     @Test fun settingsPreserveCustomChoicesButRetireOldDefault() {
         assertEquals(120, savedTimeout(null, null))
@@ -54,12 +54,12 @@ class ProviderTimeoutTest {
         val client = fixture(timeout) { call ->
             Thread.sleep(16_000)
             if (call.request().method == "GET") 401 to "" // Avoid Android JsonReader in plain JVM test.
-            else 200 to """{"choices":[{"message":{"content":${JsonPrimitive(SAMPLE_WIDGET_JSON)}}}]}"""
+            else 200 to """{"choices":[{"message":{"content":${JsonPrimitive("widget({})")}}}]}"""
         }
         val listing = async { models(timeout, client) }
         val widget = async { generate(timeout, client) }
         assertEquals(401, listing.await().httpStatus)
-        assertEquals(SAMPLE_WIDGET_JSON, widget.await().specJson)
+        assertEquals("widget({})", widget.await().code)
     }
 
     @Test(timeout = 15_000) fun stalledOperationsTimeOutWithoutReplay() = runBlocking {

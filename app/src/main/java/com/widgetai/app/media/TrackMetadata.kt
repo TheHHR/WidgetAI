@@ -7,7 +7,7 @@ import android.graphics.Rect
 import android.media.MediaMetadata
 import kotlin.math.roundToInt
 
-internal fun MediaMetadata.toTrack(): Track? {
+internal fun MediaMetadata.toTrack(playing: Boolean, app: String): Track? {
     fun text(key: String) = getText(key)?.take(256)?.toString()?.trim()?.takeIf { it.isNotEmpty() }
     val title = text(MediaMetadata.METADATA_KEY_TITLE) ?: text(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
     val artist = text(MediaMetadata.METADATA_KEY_ARTIST) ?: text(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
@@ -24,10 +24,10 @@ internal fun MediaMetadata.toTrack(): Track? {
             Canvas(it).drawBitmap(source, null, Rect(0, 0, w, h), Paint(Paint.FILTER_BITMAP_FLAG))
         }
     }
-    return if (title == null && artist == null && art == null) null else Track(title, artist, art)
+    return if (title == null && artist == null && art == null) null else Track(title, artist, art, playing, app)
 }
 
-private const val ART_LIMIT = 192
+private const val ART_LIMIT = 480
 
 internal fun artDimensions(width: Int, height: Int): Pair<Int, Int> {
     require(width > 0 && height > 0)

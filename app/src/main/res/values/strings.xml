@@ -4,4 +4,5 @@
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowBackground">#15121B</item>
     </style>
+    <style name="Theme.WidgetAI.Dialog" parent="android:style/Theme.Translucent.NoTitleBar" />
 </resources>

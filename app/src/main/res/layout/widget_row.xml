@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android ignores row taps on views added at run time, so the slots are fixed: the row itself and up to five controls. -->
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:layoutDirection="ltr">
+    <ImageView android:id="@id/widget_image" android:layout_width="match_parent" android:layout_height="wrap_content" android:adjustViewBounds="true" android:contentDescription="@null" />
+    <FrameLayout android:id="@id/widget_overlay" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_alignTop="@id/widget_image" android:layout_alignBottom="@id/widget_image">
+        <FrameLayout android:id="@+id/widget_slot_0" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+            <FrameLayout android:id="@+id/widget_slot_hit_0" android:layout_width="match_parent" android:layout_height="match_parent" android:background="?android:attr/selectableItemBackground" />
+        </FrameLayout>
+        <FrameLayout android:id="@+id/widget_slot_1" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+            <FrameLayout android:id="@+id/widget_slot_hit_1" android:layout_width="match_parent" android:layout_height="match_parent" android:background="?android:attr/selectableItemBackground" />
+        </FrameLayout>
+        <FrameLayout android:id="@+id/widget_slot_2" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+            <FrameLayout android:id="@+id/widget_slot_hit_2" android:layout_width="match_parent" android:layout_height="match_parent" android:background="?android:attr/selectableItemBackground" />
+        </FrameLayout>
+        <FrameLayout android:id="@+id/widget_slot_3" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+            <FrameLayout android:id="@+id/widget_slot_hit_3" android:layout_width="match_parent" android:layout_height="match_parent" android:background="?android:attr/selectableItemBackground" />
+        </FrameLayout>
+        <FrameLayout android:id="@+id/widget_slot_4" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+            <FrameLayout android:id="@+id/widget_slot_hit_4" android:layout_width="match_parent" android:layout_height="match_parent" android:background="?android:attr/selectableItemBackground" />
+        </FrameLayout>
+        <FrameLayout android:id="@+id/widget_slot_5" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+            <FrameLayout android:id="@+id/widget_slot_hit_5" android:layout_width="match_parent" android:layout_height="match_parent" android:background="?android:attr/selectableItemBackground" />
+        </FrameLayout>
+    </FrameLayout>
+</RelativeLayout>
