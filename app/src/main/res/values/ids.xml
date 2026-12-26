@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="widget_tap" type="id" />
+    <item name="widget_node" type="id" />
+    <item name="widget_native" type="id" />
+    <item name="widget_native_text" type="id" />
+    <item name="widget_problem" type="id" />
+</resources>

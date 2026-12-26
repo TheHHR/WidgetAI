@@ -20,7 +20,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import com.widgetai.app.runtime.Access
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -63,45 +63,6 @@ internal fun SectionTitle(text: String) {
 @Composable
 internal fun SupportingText(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-@Composable
-internal fun HomeScreen(
-    keyStatus: String,
-    openEditor: () -> Unit,
-    openLibrary: () -> Unit,
-    openApi: () -> Unit,
-    pinSample: () -> Unit,
-    openGeneration: () -> Unit,
-) = StudioPage {
-    Surface(
-        color = MaterialTheme.colorScheme.primaryContainer,
-        shape = RoundedCornerShape(36.dp, 36.dp, 36.dp, 12.dp),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("AI DESIGN STUDIO", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(16.dp, 16.dp, 4.dp, 16.dp)) {
-                    Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
-                        Text("08:45", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text("MORNING", style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-            }
-            Text("Describe your next widget", Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
-            Text("Turn an idea into a canvas preview. Fine-tune the details before it joins your library.", style = MaterialTheme.typography.bodyLarge)
-            Button(onClick = openGeneration, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text("Create with AI")
-            }
-        }
-    }
-    SectionTitle("Your workspace")
-    StudioLink("Widget library", "Browse and refine your saved designs", StudioGlyph.Library, openLibrary)
-    StudioLink("Sample editor", "Start from a template, no provider needed", StudioGlyph.Sample, openEditor)
-    StudioLink("API settings", keyStatus, StudioGlyph.Key, openApi)
-    SectionTitle("Add to your home screen")
-    OutlinedButton(onClick = pinSample) { Text("Add sample to home screen") }
-    SupportingText("Long-press an empty spot on your home screen, open Widgets, then find WidgetAI and drag it into place. Launcher menus vary by device.")
 }
 
 @Composable
@@ -171,7 +132,8 @@ internal fun GeneralScreen(
     }
     HorizontalDivider()
     SectionTitle("Device access")
-    MediaAccessCard()
+    SupportingText("A widget gets only what it lists, and only after you allow it here. Widgets can also use the internet.")
+    AccessCard(Access.entries.filter { it != Access.AI })
     SectionTitle("Provider")
     StudioLink("API settings", "Manage endpoint, model, and API key", StudioGlyph.Key, openApi)
 }
@@ -182,13 +144,13 @@ internal fun EmptyLibrary(openEditor: () -> Unit) {
         Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             StudioIcon(StudioGlyph.Library, 30)
             Text("No saved widgets yet", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-            Text("Tap AI Studio to create your first widget, or start with an offline sample.", style = MaterialTheme.typography.bodyLarge)
-            OutlinedButton(onClick = openEditor) { Text("Open sample editor") }
+            Text("Tap AI Studio and describe any widget, or open one of the working ones above.", style = MaterialTheme.typography.bodyLarge)
+            OutlinedButton(onClick = openEditor) { Text("Open Tasks") }
         }
     }
 }
 
-internal enum class StudioGlyph { Home, Library, Settings, Sample, Key, Back }
+internal enum class StudioGlyph { Library, Settings, Sample, Key, Back }
 
 @Composable
 internal fun StudioIcon(glyph: StudioGlyph, sizeDp: Int = 24) {
@@ -203,11 +165,6 @@ internal fun StudioIcon(glyph: StudioGlyph, sizeDp: Int = 24) {
             color, Offset(x * u, y * u), Size(w * u, h * u), CornerRadius(u * 1.5f), style = Stroke(stroke),
         )
         when (glyph) {
-            StudioGlyph.Home -> {
-                line(3, 11, 12, 4); line(12, 4, 21, 11)
-                line(5, 10, 5, 20); line(19, 10, 19, 20); line(5, 20, 19, 20)
-                line(10, 20, 10, 15); line(14, 20, 14, 15); line(10, 15, 14, 15)
-            }
             StudioGlyph.Library -> {
                 rect(4, 7, 16, 13); line(6, 4, 18, 4); line(9, 12, 15, 12)
             }

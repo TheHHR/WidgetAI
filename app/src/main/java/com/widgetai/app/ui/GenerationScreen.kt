@@ -31,9 +31,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.widgetai.app.GenerationViewModel
 import com.widgetai.app.data.SavedWidget
 import com.widgetai.app.data.StudioSettings
-import com.widgetai.app.renderer.WidgetPreview
-import com.widgetai.app.spec.WidgetSpecException
-import com.widgetai.app.spec.WidgetSpecParser
 import kotlinx.coroutines.delay
 
 @Composable
@@ -47,10 +44,9 @@ internal fun GenerationScreen(
     val draft by model.draft.collectAsStateWithLifecycle()
     LaunchedEffect(model, source?.id) { model.start(source) }
     LaunchedEffect(draft.saved) { if (draft.saved) onSaved() }
-    val preview = remember(draft.previewJson) {
-        try { draft.previewJson?.let(WidgetSpecParser::parse) } catch (_: WidgetSpecException) { null }
-    }
-    val refining = draft.previewJson != null
+    val code = draft.code
+    var broken by remember(code) { mutableStateOf(false) }
+    val refining = code != null
     val ready = settings.endpoint.isNotBlank() && settings.model.isNotBlank()
     var confirmReset by rememberSaveable { mutableStateOf(false) }
     var canceled by rememberSaveable(draft.prompt) { mutableStateOf(false) }
@@ -59,14 +55,14 @@ internal fun GenerationScreen(
         SectionTitle(if (refining) "Refine your widget" else "Design a widget")
         if (refining) {
             SupportingText(if (draft.lastRequest == null) "Starting design · ${source?.title.orEmpty()}" else "Unsaved preview · review before saving")
-            if (preview != null) WidgetPreview(preview, Modifier.fillMaxWidth())
-            else Text("This design cannot be previewed.", color = MaterialTheme.colorScheme.error)
-        } else SupportingText("Describe a layout, colors, and the text you want to see.")
+            LivePreview(code) { broken = it != null }
+            if (draft.notes.isNotEmpty()) SupportingText("The check still found:\n${draft.notes}")
+        } else SupportingText("Ask for anything: what it shows, what a tap does, and how it should look.")
 
         OutlinedTextField(
             value = draft.prompt, onValueChange = model::setPrompt, enabled = !draft.busy,
             label = { Text(if (refining) "What should change?" else "Design prompt") },
-            placeholder = { Text(if (refining) "Make the heading blue and keep the layout." else "A charcoal card with a mint stripe and ‘Focus time’ in white.") },
+            placeholder = { Text(if (refining) "Add an undo button and use warmer colors." else "A habit tracker for reading with a streak, a big check button and the last 7 days.") },
             supportingText = { Text(if (refining) "Only requested changes should be made. Check the rest of the preview too." else "Up to 2,000 characters") },
             modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 6,
         )
@@ -74,14 +70,14 @@ internal fun GenerationScreen(
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(if (ready) "${settings.providerName.ifBlank { "Provider" }} · ${settings.model}" else "Connect your provider", style = MaterialTheme.typography.titleMedium)
                 if (ready) Text(settings.endpoint, style = MaterialTheme.typography.bodySmall)
-                Text("Your provider receives your prompt and, for edits, the widget JSON including its text. Your provider may charge for the request even if you cancel or it times out.", style = MaterialTheme.typography.bodyMedium)
+                Text("Your provider receives your prompt, the widget’s code, and what went wrong when the app tried it, including the start of replies from sites the widget loads. It can take up to 4 requests, and your provider may charge for each, even if you cancel.", style = MaterialTheme.typography.bodyMedium)
                 TextButton(onClick = openApi, enabled = !draft.busy) { Text("API settings") }
             }
         }
         if (draft.generating || draft.saving) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             if (draft.generating) {
-                SupportingText("Waiting for provider…", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                SupportingText(draft.progress.ifEmpty { "Waiting for provider…" }, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 GenerationElapsed(settings.timeoutSeconds)
                 OutlinedButton(onClick = { model.cancel(); canceled = true }) { Text("Cancel request") }
             } else SupportingText("Saving to library…", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -110,7 +106,7 @@ internal fun GenerationScreen(
             OutlinedTextField(value = draft.title, onValueChange = model::setTitle, label = { Text("Library name") },
                 enabled = !draft.busy, singleLine = true, modifier = Modifier.fillMaxWidth())
             if (draft.prompt.isNotBlank()) SupportingText("Apply or clear your change request before saving.")
-            Button(onClick = model::saveCopy, enabled = !draft.busy && preview != null && draft.title.isNotBlank() && draft.prompt.isBlank(), modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = model::saveCopy, enabled = !draft.busy && !broken && draft.title.isNotBlank() && draft.prompt.isBlank(), modifier = Modifier.fillMaxWidth()) {
                 Text("Save as new widget")
             }
         }

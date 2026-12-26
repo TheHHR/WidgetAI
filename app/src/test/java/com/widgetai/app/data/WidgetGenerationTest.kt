@@ -1,6 +1,6 @@
 package com.widgetai.app.data
 
-import com.widgetai.app.spec.SAMPLE_WIDGET_JSON
+import com.widgetai.app.runtime.CheckReport
 import java.io.IOException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelAndJoin
@@ -20,7 +20,7 @@ import org.junit.Test
 class WidgetGenerationTest {
     private val url = ProviderValidation.endpoint("https://private.invalid/gateway/v1/")
     private val secret = "do-not-display"
-    private val unsupported = """{"error":{"message":"response_format is not supported"}}"""
+    private val good = "widget({ render: () => Text('a') })"
     private fun reply(content: String) = buildJsonObject {
         putJsonArray("choices") { addJsonObject { putJsonObject("message") { put("content", content) } } }
         putJsonObject("usage") { put("prompt_tokens", 4); put("completion_tokens", 7); put("total_tokens", 11) }
@@ -36,60 +36,67 @@ class WidgetGenerationTest {
             Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(next.first).message("fixture")
                 .body(next.second.toResponseBody()).build()
         }.build()
-        fun json(index: Int) = Json.parseToJsonElement(Buffer().also { requests[index].body!!.writeTo(it) }.readUtf8()).jsonObject
+        fun messages(index: Int) = Json.parseToJsonElement(Buffer().also { requests[index].body!!.writeTo(it) }.readUtf8()).jsonObject
+            .getValue("messages").jsonArray.map { it.jsonObject.getValue("content").jsonPrimitive.content }
     }
 
-    private fun generate(script: Script, existing: String? = null, prompt: String = "make it blue") = runBlocking {
-        WidgetGeneration.generate(url, "widget-model", secret, mapOf("X-Private" to secret), 5, prompt, existing, script.client)
+    private val clean = CheckReport(emptyList(), emptyList())
+    private fun generate(script: Script, existing: String? = null, prompt: String = "make it blue", check: suspend (String) -> CheckReport = { clean }) = runBlocking {
+        WidgetGeneration.generate(WidgetGeneration.Provider(url, "widget-model", secret, mapOf("X-Private" to secret), 5, script.client), "THE GUIDE", prompt, existing, check)
     }
 
-    @Test fun modifyUsesSavedPathAndValidJsonAcrossFallbackAndCorrection() {
-        val script = Script(400 to unsupported, 200 to reply("{\"code\":\"never-run\"}"), 200 to reply(SAMPLE_WIDGET_JSON))
-        val result = generate(script, SAMPLE_WIDGET_JSON, "quote: \"hello\"\nblue")
-        assertEquals(SAMPLE_WIDGET_JSON, result.specJson)
+    @Test fun sendsGuideRequestAndCurrentCodeWithCredentialsOnlyInHeaders() {
+        val script = Script(200 to reply("Sure!\n```js\n$good\n```\nEnjoy"))
+        val result = generate(script, existing = "widget(old)")
+        assertEquals(good, result.code)
         assertEquals(GenerationUsage(4, 7, 11), result.usage)
-        assertEquals(3, script.requests.size)
-        assertFalse(script.client.followRedirects)
-        assertFalse(script.client.followSslRedirects)
-        for (request in script.requests) {
-            assertEquals("https://private.invalid/gateway/v1/chat/completions", request.url.toString())
-            assertEquals("POST", request.method)
-            assertTrue(request.body!!.isOneShot())
-            assertEquals("Bearer $secret", request.header("Authorization"))
-            assertEquals(secret, request.header("X-Private"))
+        assertEquals("", result.notes)
+        val request = script.requests.single()
+        assertEquals("https://private.invalid/gateway/v1/chat/completions", request.url.toString())
+        assertTrue(request.body!!.isOneShot())
+        assertEquals("Bearer $secret", request.header("Authorization"))
+        assertEquals(secret, request.header("X-Private"))
+        val (system, user) = script.messages(0)
+        assertEquals("THE GUIDE", system)
+        assertTrue(user.contains("widget(old)") && user.contains("make it blue"))
+        assertFalse(script.messages(0).toString().contains(secret))
+    }
+
+    @Test fun problemsGoBackUntilTheWidgetPasses() {
+        val script = Script(200 to reply("bad"), 200 to reply(good))
+        val result = generate(script) { if (it == good) clean else CheckReport(listOf("it is broken at line 3"), emptyList()) }
+        assertEquals(good, result.code)
+        val retry = script.messages(1)
+        assertEquals(4, retry.size)
+        assertEquals("bad", retry[2])
+        assertTrue(retry[3].contains("it is broken at line 3"))
+    }
+
+    @Test fun keepsTheBestWorkingTryAndReportsWhatIsLeft() {
+        val replies = Array(4) { 200 to reply("try$it") }
+        val result = generate(Script(*replies)) { code ->
+            when (code) { "try1" -> CheckReport(emptyList(), listOf("one")); "try3" -> CheckReport(listOf("dead"), emptyList()); else -> CheckReport(emptyList(), listOf("one", "two")) }
         }
-        val first = script.json(0)
-        assertEquals("json_object", first.getValue("response_format").jsonObject.getValue("type").jsonPrimitive.content)
-        val user = first.getValue("messages").jsonArray[1].jsonObject.getValue("content").jsonPrimitive.content
-        assertEquals(Json.parseToJsonElement(SAMPLE_WIDGET_JSON), Json.parseToJsonElement(user).jsonObject["currentWidget"])
-        assertFalse(first.toString().contains(secret))
-        assertFalse(script.json(1).containsKey("response_format"))
-        assertFalse(script.json(2).containsKey("response_format"))
-        assertEquals(3, script.json(2).getValue("messages").jsonArray.size)
-        assertFalse(script.json(2).toString().contains("never-run"))
+        assertEquals("try1", result.code)
+        assertTrue(result.notes.contains("one"))
+        val e = assertThrows(WidgetGenerationException::class.java) { generate(Script(*replies)) { CheckReport(listOf("dead"), emptyList()) } }
+        assertTrue(e.message!!.contains("dead"))
     }
 
-    @Test fun generationWithoutExistingDesignOrTokenUsageIsSupported() {
-        val envelope = Json.parseToJsonElement(reply(SAMPLE_WIDGET_JSON)).jsonObject
-        val script = Script(200 to JsonObject(envelope - "usage").toString())
-        val result = generate(script)
-        assertEquals(SAMPLE_WIDGET_JSON, result.specJson)
-        assertNull(result.usage)
-        assertNull(result.usageDescription)
-        assertFalse(script.json(0).toString().contains("currentWidget"))
-        assertEquals(1, script.requests.size)
+    @Test fun laterFailureKeepsAWorkingWidget() {
+        val result = generate(Script(200 to reply(good), 503 to "")) { CheckReport(emptyList(), listOf("a bit cramped")) }
+        assertEquals(good, result.code)
+        assertThrows(WidgetGenerationException::class.java) { generate(Script(200 to reply(good), 503 to "")) { CheckReport(listOf("dead"), emptyList()) } }
     }
 
-    @Test fun invalidDesignGetsOnlyOneCorrection() {
-        val script = Script(200 to reply(secret), 200 to reply(secret))
-        val e = assertThrows(WidgetGenerationException::class.java) { generate(script) }
-        assertTrue(e.message!!.contains("one correction"))
-        assertFalse(e.message!!.contains(secret))
-        assertNull(e.cause)
-        assertEquals(2, script.requests.size)
+    @Test fun findsTheProgramInWhateverTheModelWrote() {
+        assertEquals(good, WidgetGeneration.extract(good))
+        assertEquals(good, WidgetGeneration.extract("<think>```js\nwidget(no)\n```</think>\n$good"))
+        assertEquals(good, WidgetGeneration.extract("```\nnpm install a-very-long-package-name-that-is-longer-than-it\n```\n```javascript\n$good\n```"))
+        assertEquals(good, WidgetGeneration.extract("```js\n$good"))
     }
 
-    @Test fun safeErrorsDoNotRetryRedirectsAuthOrUnrelatedBadRequests() {
+    @Test fun safeErrorsDoNotRetryRedirectsAuthOrBadRequests() {
         for (status in listOf(302, 401, 408, 429, 503, 504, 400)) {
             val script = Script(status to """{"error":{"message":"$secret"}}""")
             val e = assertThrows(WidgetGenerationException::class.java) { generate(script) }
@@ -100,7 +107,7 @@ class WidgetGenerationTest {
     }
 
     @Test fun malformedOrOversizedResponsesFailWithoutLeakingContent() {
-        for (body in listOf(secret, "[".repeat(1000), " ".repeat(128 * 1024 + 1))) {
+        for (body in listOf(secret, "[".repeat(1000), " ".repeat(1024 * 1024 + 1))) {
             val script = Script(200 to body)
             val e = assertThrows(WidgetGenerationException::class.java) { generate(script) }
             assertFalse(e.message!!.contains(secret))
@@ -110,7 +117,6 @@ class WidgetGenerationTest {
 
     @Test fun invalidInputsMakeNoCall() {
         val script = Script()
-        assertThrows(WidgetGenerationException::class.java) { generate(script, existing = secret) }
         assertThrows(WidgetGenerationException::class.java) { generate(script, prompt = " ") }
         assertThrows(WidgetGenerationException::class.java) { generate(script, prompt = "a".repeat(16_385)) }
         assertTrue(script.requests.isEmpty())
@@ -125,7 +131,7 @@ class WidgetGenerationTest {
             }
         }
         val job = launch(start = CoroutineStart.UNDISPATCHED) {
-            WidgetGeneration.generate(url, "m", null, emptyMap(), 5, "test", null, calls)
+            WidgetGeneration.complete(WidgetGeneration.Provider(url, "m", null, emptyMap(), 5, calls), listOf("user" to "test"))
         }
         job.cancelAndJoin()
         assertTrue(pending.isCanceled())

@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.widgetai.app.runtime.CheckReport
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -101,8 +102,14 @@ class AppPreferences private constructor(context: Context) {
         store.edit { it.remove(HEADERS) }
     }
 
-    /** Sends only this request and optional validated V1 design to the saved provider. */
-    suspend fun generateWidget(prompt: String, existingJson: String? = null): GeneratedWidget = withContext(Dispatchers.IO) {
+    /** One question to the saved provider, for widgets that use ai(). */
+    suspend fun ask(system: String, prompt: String): String = withProvider { WidgetGeneration.complete(it, listOf("system" to system, "user" to prompt)).first }
+
+    /** Sends the guide, this request and an optional existing widget to the saved provider. [check] tries each draft. */
+    suspend fun generateWidget(guide: String, prompt: String, existing: String?, check: suspend (String) -> CheckReport, onProgress: (String) -> Unit): GeneratedWidget =
+        withProvider { WidgetGeneration.generate(it, guide, prompt, existing, check, onProgress) }
+
+    private suspend fun <T> withProvider(block: suspend (WidgetGeneration.Provider) -> T): T = withContext(Dispatchers.IO) {
         try {
             // One immutable snapshot: never combine a changed destination with old credentials.
             val prefs = store.data.first()
@@ -114,7 +121,7 @@ class AppPreferences private constructor(context: Context) {
             val headers = prefs[HEADERS]?.let {
                 ProviderValidation.headers(Json.decodeFromString<Map<String, String>>(ProviderSecretCipher.decrypt(saved, HEADERS.name, it)))
             }.orEmpty()
-            WidgetGeneration.generate(url, model, key, headers, timeout, prompt, existingJson)
+            block(WidgetGeneration.Provider(url, model, key, headers, timeout))
         } catch (e: CancellationException) {
             throw e
         } catch (e: WidgetGenerationException) {

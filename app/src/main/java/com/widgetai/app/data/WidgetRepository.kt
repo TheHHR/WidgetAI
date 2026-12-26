@@ -1,6 +1,7 @@
 package com.widgetai.app.data
 
 import android.content.Context
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -10,14 +11,15 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.withTransaction
-import com.widgetai.app.spec.WidgetSpecParser
+import com.widgetai.app.runtime.WidgetEngine
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "widgets")
 data class SavedWidget(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
-    val specJson: String,
+    /** JavaScript, or V1 JSON in designs saved before 0.5. The column keeps its old name so no saved design has to be migrated. */
+    @ColumnInfo(name = "specJson") val code: String,
     val prompt: String,
     val createdAt: Long,
     val updatedAt: Long,
@@ -37,9 +39,9 @@ internal interface WidgetDao {
     @Insert
     suspend fun insert(widget: SavedWidget): Long
 
-    @Query("""UPDATE widgets SET title = :title, specJson = :specJson,
+    @Query("""UPDATE widgets SET title = :title, specJson = :code,
         prompt = COALESCE(:prompt, prompt), updatedAt = MAX(updatedAt, :updatedAt) WHERE id = :id""")
-    suspend fun update(id: Long, title: String, specJson: String, prompt: String?, updatedAt: Long): Int
+    suspend fun update(id: Long, title: String, code: String, prompt: String?, updatedAt: Long): Int
 
     @Query("DELETE FROM widgets WHERE id = :id")
     suspend fun delete(id: Long): Int
@@ -58,16 +60,16 @@ class WidgetRepository private constructor(private val database: WidgetDatabase)
 
     suspend fun get(id: Long): SavedWidget? = dao.get(id)
 
-    suspend fun create(title: String, specJson: String, prompt: String = ""): Long {
-        val name = validate(title, specJson, prompt)
+    suspend fun create(title: String, code: String, prompt: String = ""): Long {
+        val name = validate(title, code, prompt)
         val now = System.currentTimeMillis()
-        return dao.insert(SavedWidget(title = name, specJson = specJson, prompt = prompt, createdAt = now, updatedAt = now))
+        return dao.insert(SavedWidget(title = name, code = code, prompt = prompt, createdAt = now, updatedAt = now))
     }
 
     /** Null prompt preserves the stored prompt. Pass an empty string to clear it. */
-    suspend fun update(id: Long, title: String, specJson: String, prompt: String? = null): Boolean {
-        val name = validate(title, specJson, prompt)
-        return dao.update(id, name, specJson, prompt, System.currentTimeMillis()) != 0
+    suspend fun update(id: Long, title: String, code: String, prompt: String? = null): Boolean {
+        val name = validate(title, code, prompt)
+        return dao.update(id, name, code, prompt, System.currentTimeMillis()) != 0
     }
 
     suspend fun delete(id: Long): Boolean = dao.delete(id) != 0
@@ -81,13 +83,13 @@ class WidgetRepository private constructor(private val database: WidgetDatabase)
         dao.insert(original.copy(id = 0, title = name, createdAt = now, updatedAt = now))
     }
 
-    private fun validate(title: String, specJson: String, prompt: String?): String {
+    private fun validate(title: String, code: String, prompt: String?): String {
         val name = title.trim()
         require(name.isNotEmpty() && name.codePointCount(0, name.length) <= MAX_TITLE &&
             name.none { Character.isISOControl(it) || it == '\u2028' || it == '\u2029' }
         ) { "Enter a single-line title of 1–$MAX_TITLE characters." }
         require(prompt == null || prompt.length <= 16_384) { "Prompt is too long." }
-        WidgetSpecParser.parse(specJson)
+        require(code.isNotBlank() && code.length <= WidgetEngine.MAX_CODE_CHARS) { "Widget code must have 1–${WidgetEngine.MAX_CODE_CHARS} characters." }
         return name
     }
 

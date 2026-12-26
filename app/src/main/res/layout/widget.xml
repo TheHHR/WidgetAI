@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A picture of the widget. Above it: tap areas under the list, the scrolling list, then ticking text and other tap areas. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent" android:layoutDirection="ltr">
+    <ImageView android:id="@+id/widget_image" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:contentDescription="@string/widget_loading" android:src="@drawable/widget_placeholder" />
+    <FrameLayout android:id="@+id/widget_underlay" android:layout_width="match_parent" android:layout_height="match_parent" />
+    <FrameLayout android:id="@+id/widget_list_place" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+        <ListView android:id="@+id/widget_list" android:layout_width="match_parent" android:layout_height="match_parent" android:divider="@null" android:dividerHeight="0dp" android:scrollbars="none" android:listSelector="@android:color/transparent" />
+    </FrameLayout>
+    <FrameLayout android:id="@+id/widget_overlay" android:layout_width="match_parent" android:layout_height="match_parent" />
+</FrameLayout>

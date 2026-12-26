@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="WidgetAI Alpha is a local-first Android preview for editing sample widgets and saving them on your device.">
+  <meta name="description" content="Describe any Android home-screen widget and get one that works: interactive, live, and made on your device.">
   <meta name="theme-color" content="#111219">
-  <title>WidgetAI — Alpha Preview</title>
+  <title>WidgetAI</title>
   <style>
     :root {
       color-scheme: dark;
@@ -82,7 +82,7 @@
       </div>
       <nav class="links" aria-label="Main">
         <a href="#workflow">Workflow</a>
-        <a href="#scope">Preview scope</a>
+        <a href="#scope">What it does</a>
         <a href="#privacy">Privacy</a>
       </nav>
     </div>
@@ -93,10 +93,10 @@
         <div>
           <p class="eyebrow badge">Stable release · Android 8+</p>
           <h1 id="headline">A local-first <span>widget studio.</span></h1>
-          <p class="intro">Describe a design to your AI provider, refine the preview, then pin it to your Android home screen. Prefer to stay offline? Start with a sample instead.</p>
+          <p class="intro">Describe any widget to your AI provider, try it in the live preview, then pin it to your Android home screen. No provider? Start from a working one instead.</p>
           <div class="actions">
             <a class="button" href="https://github.com/TheHHR/WidgetAI/releases">View GitHub releases <span aria-hidden="true">↗</span></a>
-            <a href="#scope">What’s in Alpha</a>
+            <a href="#scope">What it does</a>
           </div>
           <p class="intro">Stable releases use one persistent signing key for in-place updates. Moving from a debug alpha requires a one-time reinstall; copy saved designs first.</p>
         </div>
@@ -116,26 +116,23 @@
     </section>
     <section class="section" id="scope" aria-labelledby="scope-title">
       <div class="wrap">
-        <p class="eyebrow">Preview scope</p>
-        <h2 id="scope-title">Alpha and what comes later</h2>
-        <p>Release notes show what’s available in each build.</p>
+        <p class="eyebrow">What it does</p>
+        <h2 id="scope-title">Widgets that work, not pictures</h2>
+        <p>Release notes show what’s available in each build. This describes 0.5 and later.</p>
         <div class="cards">
           <article class="card">
-            <p class="eyebrow">Alpha</p>
-            <h3>Preview focus</h3>
+            <h3>Ask for anything</h3>
             <ul>
-              <li>Generate and refine static text-and-shape designs through an OpenAI-compatible provider in v0.2.</li>
-              <li>Browse saved widgets in Library. Tap the AI Studio floating button to create, or Settings in the header to configure a provider.</li>
-              <li>Layer gradient shapes, ovals and text in a static Canvas design.</li>
-              <li>Add a live clock or control your active player. Enable optional media access for track details and player-supplied album art.</li>
+              <li>Lists you can tick and type into, counters, timers, charts, weather, news, prices, smart-home buttons.</li>
+              <li>The app tries each widget at every size and sends problems back to the model before you see it.</li>
+              <li>Works with small models too: ready-made parts and a built-in design guide do the hard work.</li>
             </ul>
           </article>
           <article class="card">
-            <p class="eyebrow">Later · Not in this preview</p>
-            <h3>Ideas for future phases</h3>
+            <h3>Reach the phone, with your say</h3>
             <ul>
-              <li>Richer compositions with images, radial gradients, and custom fonts.</li>
-              <li>Live data such as weather and battery level.</li>
+              <li>Location, calendar, contacts, now playing, notifications, screen time, steps, flashlight, volume and more.</li>
+              <li>A widget gets only what it lists, and only after you allow it. Nothing is changed or sent without a tap.</li>
             </ul>
           </article>
         </div>
@@ -146,14 +143,14 @@
         <div class="privacy">
           <p class="eyebrow">Local privacy</p>
           <h2 id="privacy-title">Designed to keep work on your device</h2>
-          <p>Manual editing and saving happen on your device. AI generation sends your prompt, and refinement the current design, to the provider you choose. This site does not collect prompts or load tracking scripts.</p>
+          <p>Widgets run and save on your device. AI generation sends your prompt, the widget’s code and what went wrong when the app tried it to the provider you choose. A widget can load from the internet, and one that reads your data could send it there, so allow access with that in mind. This site does not collect prompts or load tracking scripts.</p>
         </div>
       </div>
     </section>
   </main>
   <footer>
     <div class="wrap footer-inner">
-      <p>WidgetAI · Alpha Preview</p>
+      <p>WidgetAI</p>
       <a href="https://github.com/TheHHR/WidgetAI/releases">GitHub releases</a>
     </div>
   </footer>

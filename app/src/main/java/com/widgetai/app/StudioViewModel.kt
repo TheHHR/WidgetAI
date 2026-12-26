@@ -8,8 +8,17 @@ import com.widgetai.app.data.SavedWidget
 import com.widgetai.app.data.StudioSettings
 import com.widgetai.app.data.WidgetGenerationException
 import com.widgetai.app.data.WidgetRepository
-import com.widgetai.app.spec.WidgetSpecParser
+import com.widgetai.app.runtime.DeviceHost
+import com.widgetai.app.runtime.WidgetCheck
+import com.widgetai.app.runtime.WidgetRuntime
+import android.content.Context
+import android.content.res.Configuration
+import com.widgetai.app.launcher.WidgetUpdater
+import android.hardware.camera2.CameraManager
+import android.os.Handler
+import android.os.Looper
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.channels.Channel
@@ -20,21 +29,46 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class WidgetApplication : Application() {
     internal val settings by lazy { AppPreferences.get(this) }
     internal val widgets by lazy { WidgetRepository.get(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        // Android reports the current torch state right after registering, and later changes made anywhere.
+        try {
+            getSystemService(CameraManager::class.java)?.registerTorchCallback(object : CameraManager.TorchCallback() {
+                override fun onTorchModeChanged(cameraId: String, enabled: Boolean) { DeviceHost.torchOn = enabled }
+            }, Handler(Looper.getMainLooper()))
+        } catch (_: RuntimeException) {
+            // Some devices have no working camera service. The torch then just reads as off.
+        }
+    }
+
+    // shortcut: only while the process lives; otherwise a placed widget follows dark mode at its next refresh.
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        WidgetUpdater.redrawAll(this)
+    }
 }
 
-internal data class GenerationRequest(val prompt: String, val baseJson: String?)
+/** Ready-made widgets in assets/starters: file name to title. */
+internal val STARTERS = listOf("tasks" to "Tasks", "water" to "Water", "weather" to "Weather", "agenda" to "Agenda", "media" to "Now playing", "controls" to "Phone controls", "clock" to "Clock")
+
+internal data class GenerationRequest(val prompt: String, val base: String?)
 
 internal data class GenerationDraft(
     val title: String = "My widget",
     val prompt: String = "",
-    val previewJson: String? = null,
+    val code: String? = null,
     val lastRequest: GenerationRequest? = null,
     val usage: String? = null,
+    val notes: String = "",
+    val progress: String = "",
     val error: String? = null,
     val generating: Boolean = false,
     val saving: Boolean = false,
@@ -54,7 +88,7 @@ internal class GenerationViewModel(application: Application) : AndroidViewModel(
     fun start(source: SavedWidget?) {
         if (initial != null) return
         val seed = if (source == null) GenerationDraft() else GenerationDraft(
-            title = "${source.title.take(110)} (copy)", previewJson = source.specJson,
+            title = "${source.title.take(110)} (copy)", code = source.code,
         )
         initial = seed
         _draft.value = seed
@@ -82,16 +116,21 @@ internal class GenerationViewModel(application: Application) : AndroidViewModel(
     fun generate(repeatLast: Boolean = false) {
         val current = _draft.value
         if (initial == null || current.busy) return
-        val request = if (repeatLast) current.lastRequest ?: return else GenerationRequest(current.prompt.trim(), current.previewJson)
+        val request = if (repeatLast) current.lastRequest ?: return else GenerationRequest(current.prompt.trim(), current.code)
         if (request.prompt.isBlank()) return
-        _draft.value = current.copy(generating = true, error = null)
+        _draft.value = current.copy(generating = true, error = null, progress = "")
         job = viewModelScope.launch {
             try {
-                val result = container.settings.generateWidget(request.prompt, request.baseJson)
+                val guide = withContext(Dispatchers.IO) { WidgetRuntime.guide(container) }
+                val result = container.settings.generateWidget(guide, request.prompt, request.base, { WidgetCheck.run(container, it) }) { step ->
+                    // Progress arrives from another thread and may trail a cancellation.
+                    _draft.update { if (it.generating) it.copy(progress = step) else it }
+                }
                 ensureActive()
-                WidgetSpecParser.parse(result.specJson)
+                val name = withContext(Dispatchers.IO) { nameOf(container, result.code) }
                 _draft.value = current.copy(
-                    previewJson = result.specJson, lastRequest = request, usage = result.usageDescription,
+                    code = result.code, lastRequest = request, usage = result.usageDescription, notes = result.notes,
+                    title = if (current.lastRequest == null && request.base == null && current.title == GenerationDraft().title) name ?: current.title else current.title,
                     prompt = if (repeatLast) current.prompt else "", error = null,
                 )
             } catch (e: CancellationException) {
@@ -108,13 +147,13 @@ internal class GenerationViewModel(application: Application) : AndroidViewModel(
 
     fun saveCopy() {
         val current = _draft.value
-        val json = current.previewJson ?: return
+        val code = current.code ?: return
         val request = current.lastRequest ?: return
         if (current.busy || current.title.isBlank() || current.prompt.isNotBlank()) return
         _draft.value = current.copy(saving = true, error = null)
         viewModelScope.launch {
             try {
-                container.widgets.create(current.title, json, request.prompt)
+                container.widgets.create(current.title, code, request.prompt)
                 _draft.value = current.copy(saved = true, error = null)
             } catch (e: CancellationException) {
                 throw e
@@ -125,6 +164,10 @@ internal class GenerationViewModel(application: Application) : AndroidViewModel(
         }
     }
 }
+
+private suspend fun nameOf(context: Context, code: String): String? = try {
+    WidgetRuntime.engine(context).run(code, { _, _ -> kotlinx.serialization.json.JsonNull }, WidgetRuntime.env(context), emptyList()).name.takeIf { it.isNotBlank() }
+} catch (_: IllegalArgumentException) { null }
 
 class StudioViewModel(application: Application) : AndroidViewModel(application) {
     private val container = application as WidgetApplication
@@ -153,9 +196,9 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     fun clearHeaders() = action("Could not remove the saved headers.") { settings.clearCustomHeaders() }
     fun testConnection() = action("Could not test the connection.") { notices.trySend(settings.testConnection().message) }
 
-    fun saveWidget(id: Long, name: String, prompt: String, json: String, saved: () -> Unit) = action("Could not save widget.") {
-        if (id == 0L) library.create(name, json, prompt)
-        else if (!library.update(id, name, json, prompt)) {
+    fun saveWidget(id: Long, name: String, prompt: String, code: String, saved: () -> Unit) = action("Could not save widget.") {
+        if (id == 0L) library.create(name, code, prompt)
+        else if (!library.update(id, name, code, prompt)) {
             notices.trySend("Widget no longer exists.")
             return@action
         }
